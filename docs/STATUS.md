@@ -2,7 +2,8 @@
 
 | Component | State |
 |---|---|
-| Network twin (models, ACL first-match, reachability, policy, changes, impact) | Implemented, 17 unit tests pass (`pytest -q`) |
+| Network twin (models, ACL first-match, reachability, policy, changes, impact) | Implemented, tested |
+| VerificationRecord (candidate hash binding, tamper/stale/role checks, Mode B preventive check) | Implemented; 25 tests total pass (`pytest -q`) |
 | Incident generator, runbooks, retrieval, evals | Not started |
 | LangGraph workflow, security layer, API, UI | Not started |
 | Postgres / Qdrant / Docker | Not started |
