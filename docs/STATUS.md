@@ -10,10 +10,14 @@
 | Security: injection detection (doc-level quarantine), spotlighting, PII redaction, tool allowlist + capabilities | Implemented, tested |
 | LangGraph workflow: 6 nodes, conditional edges, approval interrupt, abstain/reject routes, step budget | Implemented, tested |
 | Eval harness + generated report (results/REPORT.md) | Implemented; fixture mode only |
-| FastAPI service, SSE | NOT STARTED |
-| Postgres persistence / checkpoints, Qdrant, Redis, OpenSearch, pgvector | NOT STARTED (in-memory only) |
+| FastAPI service (/api/v1, problem+json, request IDs, idempotency, approval flow, Mode B, search, chunk inspection, eval) | Implemented, tested (13 API tests). No SSE |
+| Web UI (vanilla JS served by the API: twin, investigation, approval, change check, knowledge, evaluation, audit) | Implemented; driven end-to-end in jsdom (11 checks). NOT visually reviewed in a real browser |
+| SQLite persistence (investigations, audit events) | Implemented |
+| Postgres, Qdrant, Redis, OpenSearch, pgvector | NOT STARTED (in-memory/SQLite only) |
 | Real LLM diagnoser (Ollama/API), neural embeddings, reranker | NOT STARTED |
-| React UI, Docker Compose, CI | NOT STARTED |
+| React/TypeScript frontend | NOT DONE (vanilla JS instead) |
+| Dockerfile, docker-compose, GitHub Actions workflow | Written, NOT executed (no Docker in authoring sandbox; CI gate logic checked locally) |
+| async endpoints, mypy, Presidio, reranker, K8s | NOT DONE |
 | OpenTelemetry | NOT STARTED (audit log inside the report only) |
 
 ## Known limits

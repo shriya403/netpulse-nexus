@@ -11,6 +11,12 @@ See `docs/STATUS.md` for what is implemented, tested and not started.
     python -m netpulse.eval.run        # writes results/eval_results.json
     python -m netpulse.eval.report     # writes results/REPORT.md from that JSON
 
+## Run the app
+    uvicorn netpulse.api.app:app      # http://127.0.0.1:8000  (UI at /, OpenAPI at /docs)
+
+## Docs
+`docs/STATUS.md`, `THREAT-MODEL.md`, `DEMO-SCRIPT.md`, `PITCH.md`, `CROSS-QUESTIONS.md`, `TRACEABILITY.md`, `results/REPORT.md`
+
 ## Layout
     src/netpulse/twin/        network model, ACL evaluation, reachability, policy, changes, verification record
     src/netpulse/data/        runbook corpus, seeded incident generator
@@ -18,3 +24,5 @@ See `docs/STATUS.md` for what is implemented, tested and not started.
     src/netpulse/security/    injection detection, PII redaction, tool allowlist
     src/netpulse/agent/       deterministic diagnoser, LangGraph workflow
     src/netpulse/eval/        evaluation harness and report
+    src/netpulse/api/         FastAPI service, SQLite store, static UI
+    tests/ui/smoke.mjs        jsdom end-to-end UI check (needs `npm install` in tests/ui and a running server on :8765)

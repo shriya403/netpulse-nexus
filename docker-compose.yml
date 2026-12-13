@@ -1,0 +1,8 @@
+# NOTE: not executed in the authoring sandbox. Only the API is containerised today (SQLite inside the container).
+# Postgres / Qdrant / Redis / OpenSearch are NOT wired in; see docs/STATUS.md.
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      NETPULSE_MODE: fixture

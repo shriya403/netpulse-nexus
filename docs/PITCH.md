@@ -1,0 +1,8 @@
+# Pitches (edit into your own words; do not memorise mine)
+
+## 3 minutes
+Enterprise network teams handle firewall tickets and incidents where a wrong change takes an application down, and where AI suggestions can't simply be trusted. I built NETPULSE NEXUS, a prototype that separates *suggesting* from *verifying*. Given an incident, it retrieves runbooks with hybrid search, forms root-cause hypotheses, and tests every candidate fix on a model of the network. A fix is only offered if required connectivity returns and forbidden connectivity stays blocked. The approval a human gives is bound to a hash of the exact candidate, so a modified change is rejected.
+Because the JD stresses untrusted enterprise data, runbooks and logs are treated as untrusted: a poisoned runbook is quarantined, tool permissions belong to graph nodes and not to text, and PII is redacted before logging. I measured it: 65 automated tests, and an evaluation harness with a fixed dev/held-out split. It also caught a real bug in my first injection defence, which I fixed. Limits: the diagnoser is deterministic rather than an LLM, the network model is simplified, and the corpus is small, so I report these as fixture results. Next I'd plug in a real model and run the same evaluation.
+
+## 5 minutes (technical)
+Add to the above: walk the LangGraph (retrieve, diagnose, verify, safety gate, approval interrupt, report), explain ACL first-match and default deny, RRF (rank-based so scores need no calibration), why BM25 matched hybrid on this corpus, the hash-binding design and its limit (not a signature), and the eval design (hidden ground truth, deterministic seeds, per-case failures, Wilson intervals).

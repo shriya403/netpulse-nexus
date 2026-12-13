@@ -178,8 +178,14 @@ def investigate(case, retriever, approver=None, use_verification=True, use_topol
     ctx = {"runner": runner, "case": case, "doc_flags": flag_documents(retriever.bm25.chunks)}
     graph = build_graph(ctx, use_verification, use_topology_filter)
     cfg = {"configurable": {"thread_id": case.incident.incident_id}}
+    ctx["graph"], ctx["cfg"] = graph, cfg
     out = graph.invoke({"incident_id": case.incident.incident_id, "steps": 0}, cfg)
     interrupted = "__interrupt__" in out
     if interrupted and approver is not None:
         out = graph.invoke(Command(resume=approver), cfg)
     return out, interrupted, ctx
+
+
+def resume(ctx, approver: dict):
+    """Resume a graph paused at the approval interrupt."""
+    return ctx["graph"].invoke(Command(resume=approver), ctx["cfg"])
