@@ -13,10 +13,12 @@ class ChangeError(ValueError):
 
 
 class Change(BaseModel):
-    op: Literal["add_rule", "remove_rule", "replace_rule"]
+    op: Literal["add_rule", "remove_rule", "replace_rule", "set_link_state"]
     device: str
     rule: AclRule | None = None   # for add/replace
     seq: int | None = None        # for remove
+    link: tuple[str, str] | None = None   # for set_link_state
+    up: bool | None = None                # for set_link_state
     note: str = ""
 
 
@@ -24,6 +26,14 @@ def apply_change(snap: Snapshot, change: Change) -> Snapshot:
     new = snap.model_copy(deep=True)
     new.parent_version, new.version = snap.version, snap.version + 1
     new.note = change.note or f"{change.op} on {change.device}"
+    if change.op == "set_link_state":
+        if change.link is None or change.up is None:
+            raise ChangeError("set_link_state needs link and up")
+        for l in new.links:
+            if {l.a, l.b} == set(change.link):
+                l.up = change.up
+                return new
+        raise ChangeError(f"unknown link {change.link}")
     try:
         dev = new.device(change.device)
     except KeyError:
@@ -62,5 +72,10 @@ def diff_snapshots(a: Snapshot, b: Snapshot) -> list[str]:
             elif seq not in ra:
                 out.append(f"+ {da.id} rule {seq}: {rb[seq].action} {rb[seq].src}->{rb[seq].dst} {rb[seq].proto}/{rb[seq].port}")
             elif ra[seq] != rb[seq]:
-                out.append(f"~ {da.id} rule {seq}: {ra[seq].action} {ra[seq].src}->{ra[seq].dst} => {rb[seq].action} {rb[seq].src}->{rb[seq].dst}")
+                out.append(f"~ {da.id} rule {seq}: {ra[seq].action} {ra[seq].src}->{ra[seq].dst} {ra[seq].proto}/{ra[seq].port} => {rb[seq].action} {rb[seq].src}->{rb[seq].dst} {rb[seq].proto}/{rb[seq].port}")
+    la = {frozenset((l.a, l.b)): l.up for l in a.links}
+    for l in b.links:
+        k = frozenset((l.a, l.b))
+        if la.get(k) != l.up:
+            out.append(f"~ link {l.a}-{l.b}: up={la.get(k)} => up={l.up}")
     return out

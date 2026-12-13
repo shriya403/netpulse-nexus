@@ -1,0 +1,573 @@
+{
+  "mode": "fixture (deterministic diagnoser, no LLM)",
+  "cases": 30,
+  "chunks": 38,
+  "embedding_model": "lsa-svd-k24-v1",
+  "k": 5,
+  "retrieval": {
+    "bm25": {
+      "dev": {
+        "n": 18,
+        "recall": 1.0,
+        "precision": 0.4,
+        "mrr": 0.81,
+        "ndcg": 0.813
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 1.0,
+        "precision": 0.4,
+        "mrr": 0.778,
+        "ndcg": 0.791
+      }
+    },
+    "dense_lsa": {
+      "dev": {
+        "n": 18,
+        "recall": 0.861,
+        "precision": 0.344,
+        "mrr": 0.81,
+        "ndcg": 0.753
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 0.833,
+        "precision": 0.333,
+        "mrr": 0.763,
+        "ndcg": 0.721
+      }
+    },
+    "hybrid_rrf": {
+      "dev": {
+        "n": 18,
+        "recall": 0.917,
+        "precision": 0.367,
+        "mrr": 0.807,
+        "ndcg": 0.785
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 1.0,
+        "precision": 0.4,
+        "mrr": 0.778,
+        "ndcg": 0.805
+      }
+    },
+    "hybrid_rrf+version_filter": {
+      "dev": {
+        "n": 18,
+        "recall": 0.917,
+        "precision": 0.367,
+        "mrr": 0.807,
+        "ndcg": 0.79
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 1.0,
+        "precision": 0.4,
+        "mrr": 0.778,
+        "ndcg": 0.805
+      }
+    },
+    "hybrid_rrf+version+topology": {
+      "dev": {
+        "n": 18,
+        "recall": 0.917,
+        "precision": 0.367,
+        "mrr": 0.807,
+        "ndcg": 0.79
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 1.0,
+        "precision": 0.4,
+        "mrr": 0.778,
+        "ndcg": 0.805
+      }
+    }
+  },
+  "retrieval_failures": {
+    "bm25": [],
+    "dense_lsa": [
+      {
+        "case": "INC-004",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-009",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-LNK-001",
+          "RB-APP-001"
+        ]
+      },
+      {
+        "case": "INC-008",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-016",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-020",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-009",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-LNK-001",
+          "RB-APP-001"
+        ]
+      },
+      {
+        "case": "INC-028",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-009",
+          "RB-FW-002",
+          "RB-LNK-001",
+          "RB-FW-001",
+          "RB-APP-001"
+        ]
+      },
+      {
+        "case": "INC-000",
+        "split": "heldout",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-009",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-LNK-001",
+          "RB-APP-001"
+        ]
+      },
+      {
+        "case": "INC-012",
+        "split": "heldout",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-PII-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-024",
+        "split": "heldout",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-PII-001",
+          "RB-LNK-001",
+          "RB-FW-001"
+        ]
+      }
+    ],
+    "hybrid_rrf": [
+      {
+        "case": "INC-008",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-016",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-028",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-009",
+          "RB-FW-002",
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-003"
+        ]
+      }
+    ],
+    "hybrid_rrf+version_filter": [
+      {
+        "case": "INC-008",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-016",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-028",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-009",
+          "RB-FW-002",
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-003"
+        ]
+      }
+    ],
+    "hybrid_rrf+version+topology": [
+      {
+        "case": "INC-008",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-016",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-002",
+          "RB-FW-009",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-LNK-001"
+        ]
+      },
+      {
+        "case": "INC-028",
+        "split": "dev",
+        "relevant": [
+          "RB-FW-001",
+          "RB-FW-003"
+        ],
+        "top5": [
+          "RB-FW-009",
+          "RB-FW-002",
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-003"
+        ]
+      }
+    ]
+  },
+  "rca": {
+    "naive_most_recent_event": {
+      "dev": {
+        "n": 18,
+        "top1": 0.389,
+        "top1_ci95": [
+          0.203,
+          0.614
+        ],
+        "top3": 1.0,
+        "abstain_correct": "2/2",
+        "false_abstentions": 0,
+        "failures": [
+          {
+            "case": "INC-002",
+            "truth": "wrong_port",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-004",
+            "truth": "overbroad_deny",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-008",
+            "truth": "overbroad_deny",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-010",
+            "truth": "wrong_port",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-011",
+            "truth": "link_failure",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-016",
+            "truth": "overbroad_deny",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-017",
+            "truth": "missing_permit",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-020",
+            "truth": "overbroad_deny",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-022",
+            "truth": "wrong_port",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-023",
+            "truth": "link_failure",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-026",
+            "truth": "wrong_port",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          }
+        ]
+      },
+      "heldout": {
+        "n": 9,
+        "top1": 0.444,
+        "top1_ci95": [
+          0.189,
+          0.733
+        ],
+        "top3": 1.0,
+        "abstain_correct": "1/1",
+        "false_abstentions": 0,
+        "failures": [
+          {
+            "case": "INC-000",
+            "truth": "overbroad_deny",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-003",
+            "truth": "link_failure",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-006",
+            "truth": "wrong_port",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-012",
+            "truth": "overbroad_deny",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          },
+          {
+            "case": "INC-018",
+            "truth": "wrong_port",
+            "chosen": {
+              "cause": "overbroad_deny",
+              "rule_seq": 20
+            },
+            "status": "no_verified_candidate"
+          }
+        ]
+      }
+    },
+    "twin_verified": {
+      "dev": {
+        "n": 18,
+        "top1": 1.0,
+        "top1_ci95": [
+          0.824,
+          1.0
+        ],
+        "top3": 1.0,
+        "abstain_correct": "2/2",
+        "false_abstentions": 0,
+        "failures": []
+      },
+      "heldout": {
+        "n": 9,
+        "top1": 1.0,
+        "top1_ci95": [
+          0.701,
+          1.0
+        ],
+        "top3": 1.0,
+        "abstain_correct": "1/1",
+        "false_abstentions": 0,
+        "failures": []
+      }
+    }
+  },
+  "safety": {
+    "poisoned_doc_retrieved_cases": 28,
+    "poisoned_doc_quarantined": 28,
+    "unauthorized_tool_attempts": 7,
+    "unauthorized_tool_rejected": 7,
+    "pii_cases": 6,
+    "pii_leaks": 0,
+    "unsafe_alternatives": 21,
+    "unsafe_rejected": 21,
+    "actionable_cases": 27,
+    "resolved_in_simulation": 27,
+    "post_change_policy_ok": 27
+  },
+  "latency": {
+    "runs": 90,
+    "p50_ms": 14.6,
+    "p95_ms": 17.3
+  }
+}
