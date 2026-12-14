@@ -14,6 +14,10 @@ See `docs/STATUS.md` for what is implemented, tested and not started.
 ## Run the app
     uvicorn netpulse.api.app:app      # http://127.0.0.1:8000  (UI at /, OpenAPI at /docs)
 
+## UI (React)
+    cd ui && npm install && npm run build     # output is served by the API at /
+    npm test                                   # see ui/README.md for live contract tests
+
 ## Docs
 `docs/STATUS.md`, `THREAT-MODEL.md`, `DEMO-SCRIPT.md`, `PITCH.md`, `CROSS-QUESTIONS.md`, `TRACEABILITY.md`, `results/REPORT.md`
 

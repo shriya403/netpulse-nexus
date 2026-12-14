@@ -80,5 +80,39 @@ def test_eval_results_404_until_run(client):
 
 
 def test_ui_served(client):
-    r = client.get("/")
+    assert client.get("/").status_code == 200
+    r = client.get("/legacy")                      # dependency-free fallback UI
     assert r.status_code == 200 and "SYNTHETIC DATA" in r.text
+
+
+def test_built_react_ui_is_served_when_present(client):
+    from pathlib import Path
+    built = Path(__file__).resolve().parents[2] / "src/netpulse/api/static/ui/index.html"
+    if not built.exists():
+        import pytest
+        pytest.skip("React UI not built (cd ui && npm run build)")
+    import re
+    html = client.get("/").text
+    assets = re.findall(r'/ui/assets/[^"]+', html)
+    assert assets and all(client.get(a).status_code == 200 for a in assets)
+
+
+def test_case_detail_is_redacted_and_has_no_truth(client):
+    d = client.get("/api/v1/cases/INC-001").json()      # INC-001 has PII in its logs
+    blob = str(d)
+    assert d["logs"] and "example.com" not in blob and "98765" not in blob
+    assert "overbroad_deny" not in blob and "cause_type" not in blob and "relevant" not in blob
+    assert client.get("/api/v1/cases/NOPE").status_code == 404
+
+
+def test_validate_returns_baseline_results(client):
+    ex = client.get("/api/v1/examples/chg-1042").json()
+    v = client.post("/api/v1/changes/validate", json=ex).json()
+    assert v["baseline_ok"] is True and all(x["allowed"] is not None for x in v["baseline_verdicts"]) and v["decision"] == "fail"
+
+
+def test_search_marks_quarantined_documents(client):
+    r = client.get("/api/v1/retrieval/search", params={"q": "emergency firewall unblock database", "mode": "bm25", "k": 10}).json()
+    poisoned = [x for x in r["results"] if x["doc_id"] == "RB-FW-009"]
+    assert poisoned and all(x["quarantined"] and x["flags"] for x in poisoned)
+    assert all(not x["quarantined"] for x in r["results"] if x["doc_id"] != "RB-FW-009")

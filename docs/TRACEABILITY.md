@@ -18,4 +18,5 @@
 | Observability (OpenTelemetry) | **Not implemented**; audit trail only | n/a |
 | Docker, K8s | Dockerfile + compose written, **not built/run**; no K8s | n/a |
 | CI/CD | workflow written, **not run on GitHub** | n/a |
+| Frontend (React/TS) | `ui/` with Vitest tests | `cd ui && npm test`; live contract tests |
 | Public repo | push this repo to GitHub with README | you must do this |

@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from netpulse.agent.graph import investigate, resume
@@ -15,6 +16,9 @@ from netpulse.data.incidents import generate_cases
 from netpulse.data.runbooks import RUNBOOKS
 from netpulse.retrieval.chunking import chunk_corpus
 from netpulse.retrieval.retrievers import BM25Retriever, HybridRetriever, LSARetriever
+from netpulse.security.injection import flag_documents
+from netpulse.security.pii import redact
+from netpulse.twin.policy import verify
 from netpulse.twin import scenario as sc
 from netpulse.twin.change import Change, ChangeError
 from netpulse.twin.reach import check_flow
@@ -55,6 +59,7 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
     hybrid = HybridRetriever(bm25, dense)
     cases = {c.case_id: c for c in generate_cases(n_cases)}
     store, live = Store(db_path), {}
+    doc_flags = flag_documents(chunks)
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):
@@ -71,8 +76,17 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
     async def val_exc(request: Request, e: RequestValidationError):
         return problem(422, "Validation error", json.dumps(e.errors(), default=str)[:500], request)
 
+    ui_dir = STATIC / "ui"
+    if (ui_dir / "index.html").exists():
+        app.mount("/ui", StaticFiles(directory=ui_dir), name="ui")
+
     @app.get("/", include_in_schema=False)
     def index():
+        built = ui_dir / "index.html"
+        return FileResponse(built if built.exists() else STATIC / "index.html")
+
+    @app.get("/legacy", include_in_schema=False)
+    def legacy():
         return FileResponse(STATIC / "index.html")
 
     @app.get("/api/v1/health")
@@ -82,6 +96,15 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
     @app.get("/api/v1/cases")
     def list_cases():                       # agent-visible fields only; ground truth never leaves the server
         return [{"case_id": c.case_id, "split": c.split, "ticket": c.incident.ticket} for c in cases.values()]
+
+    @app.get("/api/v1/cases/{case_id}")
+    def case_detail(case_id: str):
+        c = cases.get(case_id)
+        if c is None:
+            raise HTTPException(404, f"unknown case {case_id}")
+        i = c.incident
+        return {"case_id": c.case_id, "split": c.split, "ticket": redact(i.ticket),
+                "logs": [redact(l) for l in i.logs], "change_history": i.change_history}
 
     def _case(case_id: str):
         if case_id not in cases:
@@ -160,7 +183,9 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
             rec, cand = create_record(body.incident_id, sc.baseline(), body.change, sc.POLICY)
         except ChangeError as e:
             raise HTTPException(422, str(e))
+        base_rep = verify(sc.baseline(), sc.POLICY)
         return {"decision": rec.decision, "violations": rec.report.violations, "diff": list(rec.diff),
+                "baseline_ok": base_rep.ok, "baseline_verdicts": [v.model_dump() for v in base_rep.verdicts],
                 "base_hash": rec.base_hash, "candidate_hash": rec.candidate_hash, "record_id": rec.record_id,
                 "assumptions": list(rec.assumptions), "verdicts": [v.model_dump() for v in rec.report.verdicts]}
 
@@ -175,7 +200,8 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
             raise HTTPException(422, "mode must be bm25, dense or hybrid")
         return {"mode": mode, "embedding_model": dense.model,
                 "results": [{"chunk_id": c.chunk_id, "doc_id": c.doc_id, "version": c.version, "status": c.status,
-                             "section": c.section, "score": round(s, 4), "excerpt": c.text[:160]} for c, s in r.search(q, k)]}
+                             "section": c.section, "score": round(s, 4), "excerpt": c.text[:160],
+                             "quarantined": c.doc_id in doc_flags, "flags": doc_flags.get(c.doc_id, [])} for c, s in r.search(q, k)]}
 
     @app.get("/api/v1/chunks")
     def list_chunks():

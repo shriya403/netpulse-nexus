@@ -3,7 +3,7 @@
 import { JSDOM } from "jsdom";
 import { randomUUID } from "node:crypto";
 const base = "http://127.0.0.1:8765";
-const dom = await JSDOM.fromURL(base + "/", {
+const dom = await JSDOM.fromURL(base + "/legacy", {
   runScripts: "dangerously", pretendToBeVisual: true,
   beforeParse(w) { w.fetch = (u, o) => fetch(new URL(u, base), o); w.crypto.randomUUID = randomUUID; },
 });
