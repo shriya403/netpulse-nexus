@@ -1,7 +1,9 @@
 # NETPULSE NEXUS
 
 Incident-investigation and change-validation assistant for enterprise networks.
-**All data is synthetic. Recommendation-only; changes are applied to a simulation.**
+**Recommendation-only; changes are applied to a simulation.** Built-in cases are synthetic; only import authorized sanitized configurations.
+
+**New live integration:** see [Windows setup and verification](docs/LIVE-UPGRADE.md). Real-service acceptance is pending; fixture mode remains available.
 
 See `docs/STATUS.md` for what is implemented, tested and not started.
 

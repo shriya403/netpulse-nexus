@@ -11,6 +11,13 @@ import { InvestigationScreen } from "./screens/Investigation";
 import { KnowledgeScreen } from "./screens/Knowledge";
 import { TwinScreen } from "./screens/TwinExplorer";
 
+function SystemScreen() {
+  const [data, setData] = useState<unknown>(null);
+  const [error, setError] = useState("");
+  const refresh = () => { setError(""); fetch("/api/v1/system").then(r => {if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json();}).then(setData).catch(e => setError(String(e))); };
+  useEffect(refresh, []);
+  return <div className="stack"><h1 className="h1">System health</h1><p>Live probes from the actual application backend. Availability is not a full inference test.</p><button className="btn primary" onClick={refresh}>Refresh services</button>{error && <p role="alert">{error}</p>}<pre className="code">{data ? JSON.stringify(data, null, 2) : "Checking services…"}</pre><p>For authenticated mode, your browser login limits permissions. The role selector can only reduce authority.</p></div>;
+}
 const SCREENS: [string, string, () => ReactNode][] = [
   ["inbox", "Operations inbox", () => <InboxScreen />],
   ["investigation", "Investigation", () => <InvestigationScreen />],
@@ -21,6 +28,7 @@ const SCREENS: [string, string, () => ReactNode][] = [
   ["knowledge", "Knowledge", () => <KnowledgeScreen />],
   ["eval", "Evaluation lab", () => <EvalScreen />],
   ["audit", "Audit trail", () => <AuditScreen />],
+  ["system", "System health", () => <SystemScreen />],
 ];
 
 function Shell() {

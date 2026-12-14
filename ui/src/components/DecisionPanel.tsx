@@ -86,7 +86,11 @@ export function DecisionPanel({ inv, role, onRole, onDecide, busy, error }: Prop
           <ul>{r.limitations?.map((l) => <li key={l}>{l}</li>)}</ul>
         </>
       )}
-      {r.mode && <p className="muted">Diagnosis mode: <span className="mono">{r.mode}</span> (no LLM)</p>}
+      {r.llm?.model && <div className="muted small"><strong>Model:</strong> {r.llm.model} · {r.llm.outcome} · {r.llm.latency_ms ?? "–"} ms
+        {r.llm.rationale && <p>{r.llm.rationale}</p>}
+        {r.llm.evidence_ids?.length ? <p>Model-selected evidence IDs: {r.llm.evidence_ids.join(", ")}</p> : null}
+      </div>}
+      {r.mode && <p className="muted">Diagnosis mode: <span className="mono">{r.mode}</span></p>}
     </Panel>
   );
 }

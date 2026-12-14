@@ -1,8 +1,48 @@
-# NOTE: not executed in the authoring sandbox. Only the API is containerised today (SQLite inside the container).
-# Postgres / Qdrant / Redis / OpenSearch are NOT wired in; see docs/STATUS.md.
+# Optional isolated deployment; do not start alongside existing 6333/15432/16379 containers
+# if overriding ports. Ollama stays on the Windows host. No deployment verified in authoring sandbox.
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: netpulse
+      POSTGRES_PASSWORD: ${NETPULSE_PG_PASSWORD:?set NETPULSE_PG_PASSWORD}
+      POSTGRES_DB: netpulse
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U netpulse -d netpulse']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  qdrant:
+    image: qdrant/qdrant:latest
+    volumes: [vectors:/qdrant/storage]
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [cache:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   api:
     build: .
-    ports: ["8000:8000"]
+    ports: ['127.0.0.1:8000:8000']
     environment:
-      NETPULSE_MODE: fixture
+      NETPULSE_MODE: live
+      NETPULSE_OLLAMA_URL: http://host.docker.internal:11434
+      NETPULSE_QDRANT_URL: http://qdrant:6333
+      NETPULSE_DATABASE_URL: ${NETPULSE_COMPOSE_DATABASE_URL:?set URL with percent-encoded password and host postgres:5432}
+      NETPULSE_REDIS_URL: redis://redis:6379/0
+      NETPULSE_AUTH_FILE: /run/netpulse/accounts.json
+    volumes:
+      - ./accounts.local.json:/run/netpulse/accounts.json:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_started}
+    restart: on-failure
+volumes:
+  pgdata:
+  vectors:
+  cache:

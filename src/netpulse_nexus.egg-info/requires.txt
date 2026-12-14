@@ -1,7 +1,0 @@
-pydantic<3,>=2.7
-networkx<4,>=3.3
-numpy>=1.26
-langgraph<2,>=1.0
-
-[dev]
-pytest>=8

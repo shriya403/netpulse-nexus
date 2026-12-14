@@ -25,11 +25,24 @@ from netpulse.twin.policy import verify
 from netpulse.twin.verification import VerificationError, approve
 
 from .diagnose import hypotheses_from_logs
+from netpulse.telemetry import span
 
 MAX_STEPS = 12
 LIMITATIONS = ["Graph connectivity + ACL first-match model only; no routing/NAT/VLAN/stateful return traffic",
                "Diagnosis is a deterministic fixture (no LLM); retrieval supplies citations only",
                "Synthetic data; simulated change only"]
+
+
+def diagnosis_mode(state, llm):
+    if llm is None: return "fixture-deterministic-diagnoser"
+    outcome = state.get("llm", {}).get("outcome", "not_called")
+    return "ollama-assisted-ranking" if outcome == "ok" else "ollama-" + outcome
+
+
+def limitations(llm):
+    if llm is None: return LIMITATIONS
+    return [LIMITATIONS[0], "LLM ranks code-generated hypotheses; it cannot create or execute a change", LIMITATIONS[2],
+            "Evidence IDs validated; rationale is not a formal proof; regex redaction and injection detection are incomplete"]
 
 
 class State(TypedDict, total=False):
@@ -42,10 +55,11 @@ class State(TypedDict, total=False):
     rejected_alternatives: list[dict]
     status: str
     approval: dict
+    llm: dict
     report: dict
 
 
-def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology_filter: bool = True):
+def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology_filter: bool = True, llm=None):
     runner: ToolRunner = ctx["runner"]
     case = ctx["case"]
     hyps: list = []
@@ -66,7 +80,7 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
         cites, quarantined = [], []
         for c, _ in results:
             flags = sorted(set(scan(c.text)) | set(ctx.get("doc_flags", {}).get(c.doc_id, [])))
-            item = {"doc_id": c.doc_id, "version": c.version, "chunk_id": c.chunk_id, "excerpt": c.text[:120]}
+            item = {"doc_id": c.doc_id, "version": c.version, "chunk_id": c.chunk_id, "excerpt": redact(c.text)[:1200 if llm is not None else 120]}
             (quarantined.append({**item, "flags": flags}) if flags else cites.append(item))
         return {"steps": tick(state, "retrieve"), "citations": cites[:5], "quarantined": quarantined}
 
@@ -75,8 +89,22 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
         ips = {d.id: d.ip for d in case.snapshot.devices if d.ip}
         logs = [redact(l) for l in case.incident.logs]
         found = hypotheses_from_logs(logs, fw.acl, case.policy, ips)
-        hyps.clear(); hyps.extend(found)
-        return {"steps": tick(state, "diagnose"), "hypotheses": [{"cause": h.cause, "rule_seq": h.rule_seq, "evidence": h.evidence} for h in found]}
+        hyps.clear(); hyps.extend(sorted(found, key=lambda h: h.ts, reverse=True))
+        meta = {}
+        if llm is not None:
+            if hyps:
+                with span("llm.rank"):
+                    result, meta = llm.rank(case.incident.ticket, hyps, state.get("citations", []))
+                runner.audit.append({"node":"diagnose","event":"llm_rank", **{k:v for k,v in meta.items() if k != "rationale"}})
+                if result is None or result.abstain:
+                    hyps.clear()
+                else:
+                    hyps[:] = [hyps[i] for i in result.ranking]
+            else:
+                meta = {"model":llm.model,"outcome":"not_called_no_candidates"}
+        out = {"steps":tick(state,"diagnose"),"hypotheses":[{"cause":h.cause,"rule_seq":h.rule_seq,"evidence":h.evidence} for h in hyps], "llm":meta}
+        if meta.get("outcome") == "failed_closed": out["status"] = "abstained_model_unavailable_or_invalid"
+        return out
 
     def after_diagnose(state: State):
         return "report" if not hyps or state["steps"] >= MAX_STEPS else "verify"
@@ -91,7 +119,7 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
                 runner.audit.append({"node": "verify", "event": f"candidate error: {e}"})
                 continue
             h.record, h.candidate = rec, cand
-        ranked = sorted(hyps, key=lambda h: h.ts, reverse=True)          # most recent event first
+        ranked = list(hyps)  # order established by diagnosis; verification can promote passing candidates
         if use_verification:
             ranked = sorted(ranked, key=lambda h: 0 if (h.record is not None and h.record.decision == "pass") else 1)
         hyps[:] = ranked
@@ -147,7 +175,7 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
         if status is None:
             status = "abstained_insufficient_evidence" if not hyps else ("terminated_step_limit" if state.get("steps", 0) >= MAX_STEPS else "no_verified_candidate")
         ch = ctx.get("chosen")
-        rep = {"incident_id": case.incident.incident_id, "status": status, "mode": "fixture-deterministic-diagnoser",
+        rep = {"incident_id": case.incident.incident_id, "status": status, "mode": diagnosis_mode(state, llm), "llm": state.get("llm", {}),
                "root_cause": None if ch is None else {"cause": ch.cause, "rule_seq": ch.rule_seq, "detail": ch.detail},
                "evidence": [redact(h.evidence) for h in hyps[:3]], "citations": state.get("citations", []),
                "quarantined_documents": state.get("quarantined", []),
@@ -157,13 +185,18 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
                "rejected_alternatives": state.get("rejected_alternatives", []),
                "approval": state.get("approval", {"status": "not_requested"}),
                "uncertainty": "abstained: no actionable evidence" if status.startswith("abstained") else "model assumptions apply",
-               "limitations": LIMITATIONS, "audit": runner.audit}
+               "limitations": limitations(llm), "audit": runner.audit}
         return {"steps": tick(state, "report"), "status": status, "report": rep}
 
     g = StateGraph(State)
+    def traced(name, fn):
+        def wrapped(state):
+            with span("graph."+name):
+                return fn(state)
+        return wrapped
     for name, fn in [("retrieve", retrieve), ("diagnose", diagnose), ("verify", verify_node), ("safety_gate", safety_gate),
                      ("approval", approval), ("report", report)]:
-        g.add_node(name, fn)
+        g.add_node(name, traced(name, fn))
     g.add_edge(START, "retrieve"); g.add_edge("retrieve", "diagnose")
     g.add_conditional_edges("diagnose", after_diagnose, {"verify": "verify", "report": "report"})
     g.add_conditional_edges("verify", after_verify, {"safety_gate": "safety_gate", "report": "report"})
@@ -172,11 +205,11 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
     return g.compile(checkpointer=MemorySaver())
 
 
-def investigate(case, retriever, approver=None, use_verification=True, use_topology_filter=True):
+def investigate(case, retriever, approver=None, use_verification=True, use_topology_filter=True, llm=None):
     """Run the graph. approver=None stops at the approval interrupt; a dict resumes it."""
     runner = ToolRunner(case.snapshot, case.policy, case.incident.incident_id, retriever)
     ctx = {"runner": runner, "case": case, "doc_flags": flag_documents(retriever.bm25.chunks)}
-    graph = build_graph(ctx, use_verification, use_topology_filter)
+    graph = build_graph(ctx, use_verification, use_topology_filter, llm)
     cfg = {"configurable": {"thread_id": case.incident.incident_id}}
     ctx["graph"], ctx["cfg"] = graph, cfg
     out = graph.invoke({"incident_id": case.incident.incident_id, "steps": 0}, cfg)

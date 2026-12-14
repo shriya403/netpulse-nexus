@@ -7,3 +7,7 @@ node_modules/
 *.egg-info/
 *.db
 ui/node_modules/
+accounts.local.json
+*.local.json
+.env.*
+!.env.example

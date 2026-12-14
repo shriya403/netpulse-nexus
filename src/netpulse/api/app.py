@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import uuid
 from pathlib import Path
 
@@ -11,7 +12,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from netpulse.agent.graph import investigate, resume
+from netpulse.agent.graph import investigate, resume, diagnosis_mode, limitations
+from netpulse.live import Settings
+from netpulse.llm.ollama import Ollama, ServiceError
+from netpulse.retrieval.live_index import LiveIndex
+from netpulse.security.auth import Accounts
+from netpulse.telemetry import span, setup
 from netpulse.data.incidents import generate_cases
 from netpulse.data.runbooks import RUNBOOKS
 from netpulse.retrieval.index import DocumentRejected, Index
@@ -74,22 +80,55 @@ def problem(status: int, title: str, detail: str, request: Request):
                                  "request_id": getattr(request.state, "request_id", None)})
 
 
-def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str = "results/eval_results.json") -> FastAPI:
+def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str = "results/eval_results.json", settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="NETPULSE NEXUS", version="0.1.0",
                   description="Synthetic data only. Recommendation-only; changes apply to a simulation.")
-    idx = Index(RUNBOOKS)
+    settings = settings or Settings()
+    store, live = Store(db_path, settings.database_url), {}
+    cache = None
+    if settings.redis_url:
+        import redis
+        cache = redis.Redis.from_url(settings.redis_url, socket_connect_timeout=3, socket_timeout=3)
+        cache.ping()
+    accounts = Accounts(settings.auth_file) if settings.auth_file else None
+    reranker = None
+    if settings.reranker:
+        from sentence_transformers import CrossEncoder
+        reranker = CrossEncoder(settings.reranker, device="cpu")
+    llm = Ollama(settings.ollama_url, settings.model, settings.embedding_model, settings.embedding_dim, cache=cache) if settings.mode == "live" else None
+    # Replay stored versions before the expensive live index build.
+    base = Index(RUNBOOKS)
+    for d in store.stored_documents():
+        try: base.add_document(d)
+        except DocumentRejected: pass
+    idx = LiveIndex(base.docs,llm,settings.qdrant_url,reranker=reranker) if llm else base
     cases = {c.case_id: c for c in generate_cases(n_cases)}
-    store, live = Store(db_path), {}
-    for d in store.stored_documents():          # restore uploaded runbooks after a restart
-        try:
-            idx.add_document(d)
-        except DocumentRejected:
-            pass
+    mutation_lock = threading.RLock()
+    app.state.index, app.state.store, app.state.llm = idx, store, llm
+
+    def identity(request, role=None, user="demo-user"):
+        if accounts is None: return role or "viewer",user
+        name,actual=request.state.identity
+        effective = "approver" if actual in ("approver","admin") else actual
+        # The old demo selector can only reduce authority, never grant it.
+        if role == "viewer" and effective == "approver": effective = "viewer"
+        return effective,name
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):
         request.state.request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
-        resp = await call_next(request)
+        if accounts is not None and request.url.path != "/api/v1/health":
+            from starlette.concurrency import run_in_threadpool
+            who = await run_in_threadpool(accounts.authenticate, request.headers.get("Authorization", ""))
+            if who is None:
+                return JSONResponse({"detail":"Authentication required"}, status_code=401, headers={"WWW-Authenticate": 'Basic realm="NETPULSE"'})
+            request.state.identity = who
+            if request.method in ("POST","PUT","PATCH","DELETE") and request.headers.get("Content-Type", "").split(";")[0] != "application/json":
+                return problem(415,"Unsupported media type","JSON required",request)
+            if request.method in ("POST","PUT","PATCH","DELETE") and who[1] == "viewer":
+                return problem(403,"Forbidden","viewer is read-only",request)
+        with span("http."+request.method):
+            resp = await call_next(request)
         resp.headers["X-Request-ID"] = request.state.request_id
         return resp
 
@@ -97,9 +136,13 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
     async def http_exc(request: Request, e: HTTPException):
         return problem(e.status_code, "Request failed", str(e.detail), request)
 
+    @app.exception_handler(ServiceError)
+    async def service_exc(request: Request, e: ServiceError):
+        return problem(503, "Dependency unavailable", str(e), request)
+
     @app.exception_handler(RequestValidationError)
     async def val_exc(request: Request, e: RequestValidationError):
-        return problem(422, "Validation error", json.dumps(e.errors(), default=str)[:500], request)
+        return problem(422, "Validation error", redact(json.dumps([{k:v for k,v in err.items() if k in ("loc","type","msg")} for err in e.errors()], default=str)[:500]), request)
 
     ui_dir = STATIC / "ui"
     if (ui_dir / "index.html").exists():
@@ -110,13 +153,48 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
         built = ui_dir / "index.html"
         return FileResponse(built if built.exists() else STATIC / "index.html")
 
+    @app.get("/live-status.js", include_in_schema=False)
+    def live_status_script():
+        return FileResponse(STATIC / "live-status.js", media_type="application/javascript")
+
     @app.get("/legacy", include_in_schema=False)
     def legacy():
         return FileResponse(STATIC / "index.html")
 
     @app.get("/api/v1/health")
     def health():
-        return {"status": "ok", "cases": len(cases), "chunks": len(idx.chunks), "data": "synthetic"}
+        return {"status": "ok", "cases": len(cases), "chunks": len(idx.chunks), "data": "synthetic",
+                "mode":settings.mode,"storage":"postgresql" if store.pg else "sqlite","auth":"basic" if accounts else "demo-header",
+                "embedding_model":idx.dense.model,"reranker":settings.reranker or None}
+
+    @app.get("/api/v1/system")
+    def system_health():
+        import httpx
+        checks = {}
+        def probe(name, fn):
+            try: checks[name] = {"ok":bool(fn())}
+            except Exception: checks[name] = {"ok":False}
+        with store.lock: probe("database",lambda:store._execute("SELECT 1").fetchone()[0]==1)
+        if cache: probe("redis",cache.ping)
+        else: checks["redis"]={"ok":None,"configured":False}
+        if llm:
+            def tags():
+                r=llm.http.get("/api/tags",timeout=5); r.raise_for_status(); return {m["name"] for m in r.json()["models"]}
+            try:
+                available=tags()
+                checks["llm"]={"ok":settings.model in available,"model":settings.model}
+                checks["embeddings"]={"ok":settings.embedding_model in available,"model":settings.embedding_model}
+            except Exception:
+                checks["llm"]={"ok":False}; checks["embeddings"]={"ok":False}
+            probe("qdrant",lambda:idx.dense._request("GET","/collections/"+idx.dense.collection)["status"]=="ok")
+        else:
+            for name in ("llm","embeddings","qdrant"): checks[name]={"ok":None,"configured":False}
+        return {"mode":settings.mode,"services":checks,"auth":"basic" if accounts else "demo-header","collection":getattr(idx.dense,"collection",None),"reranker":settings.reranker or None}
+
+    @app.get("/api/v1/me")
+    def me(request: Request):
+        role,user=identity(request)
+        return {"user":user,"role":role,"auth":"basic" if accounts else "demo-header"}
 
     @app.get("/api/v1/cases")
     def list_cases():                       # agent-visible fields only; ground truth never leaves the server
@@ -157,10 +235,11 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
         key = f"{idempotency_key}:{body.case_id}" if idempotency_key else None
         if key and (row := store.by_key(key)):
             return store.get(row[0])
-        out, interrupted, ctx = investigate(c, idx.hybrid, approver=None)
+        out, interrupted, ctx = investigate(c, idx.hybrid, approver=None, llm=llm)
         inv_id = "inv-" + uuid.uuid4().hex[:10]
         report = out.get("report") or {
             "status": out["status"], "incident_id": c.case_id, "hypotheses": out.get("hypotheses", []),
+            "mode":diagnosis_mode(out,llm),"llm":out.get("llm",{}),"limitations":limitations(llm),
             "chosen": out.get("chosen"), "citations": out.get("citations", []), "quarantined_documents": out.get("quarantined", []),
             "rejected_alternatives": out.get("rejected_alternatives", []),
             "awaiting": {"diff": list(ctx["chosen"].record.diff), "record_id": ctx["chosen"].record.record_id,
@@ -188,6 +267,13 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
 
     @app.post("/api/v1/investigations/{inv_id}/approval")
     def approval(inv_id: str, body: ApproveBody, request: Request, x_role: str = Header(default="viewer")):
+        x_role, user = identity(request, x_role, body.approver)
+        body.approver = user
+        if accounts is not None and x_role != "approver": raise HTTPException(403,"only approver may decide")
+        with mutation_lock:
+            return _approve_investigation(inv_id, body, request, x_role)
+
+    def _approve_investigation(inv_id, body, request, x_role):
         row = store.get(inv_id)
         if row is None:
             raise HTTPException(404, "investigation not found")
@@ -220,12 +306,13 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
 
     @app.get("/api/v1/retrieval/search")
     def search(q: str, mode: str = "hybrid", k: int = 5):
+        if not q.strip() or len(q)>2000 or not 1<=k<=100: raise HTTPException(422,"invalid query or k")
         r = {"bm25": idx.bm25, "dense": idx.dense, "hybrid": idx.hybrid}.get(mode)
         if r is None:
             raise HTTPException(422, "mode must be bm25, dense or hybrid")
         return {"mode": mode, "embedding_model": idx.dense.model,
                 "results": [{"chunk_id": c.chunk_id, "doc_id": c.doc_id, "version": c.version, "status": c.status,
-                             "section": c.section, "score": round(s, 4), "excerpt": c.text[:160],
+                             "section": c.section, "score": round(s, 4), "excerpt": redact(c.text[:160]),
                              "quarantined": c.doc_id in idx.doc_flags, "flags": idx.doc_flags.get(c.doc_id, [])} for c, s in r.search(q, k)]}
 
     @app.get("/api/v1/chunks")
@@ -320,6 +407,13 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
 
     @app.post("/api/v1/requests/{rid}/approval")
     def request_approval(rid: str, body: ApproveBody, request: Request, x_role: str = Header(default="viewer")):
+        x_role, user = identity(request, x_role, body.approver)
+        body.approver = user
+        if accounts is not None and x_role != "approver": raise HTTPException(403,"only approver may decide")
+        with mutation_lock:
+            return _decide_request(rid,body,request,x_role)
+
+    def _decide_request(rid, body, request, x_role):
         r = store.get_request(rid)
         if r is None:
             raise HTTPException(404, "request not found")
@@ -352,15 +446,15 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
 
     # ------------------------------------------------------------------ runbook ingestion
     @app.post("/api/v1/documents", status_code=201)
-    def upload_document(body: DocumentBody, x_role: str = Header(default="viewer")):
+    def upload_document(body: DocumentBody, request: Request, x_role: str = Header(default="viewer")):
+        x_role,_ = identity(request,x_role)
         if x_role != "approver":
             raise HTTPException(403, "only the approver role may upload runbooks")
-        try:
-            out = idx.add_document(body.model_dump())
-        except DocumentRejected as e:
-            raise HTTPException(422, str(e))
-        store.add_document(body.model_dump())
-        return out
+        with mutation_lock:
+            try: out = idx.add_document(body.model_dump())
+            except DocumentRejected as e: raise HTTPException(422,str(e))
+            store.add_document(body.model_dump())
+            return out
 
     @app.get("/api/v1/documents")
     def documents():
@@ -371,10 +465,12 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
     def eval_results():
         p = Path(results_path)
         if not p.exists():
-            raise HTTPException(404, "no results yet; run: python -m netpulse.eval.run")
+            raise HTTPException(404, "no results yet; run: python -m netpulse.eval.live_run" if llm else "no results yet; run: python -m netpulse.eval.run")
         return json.loads(p.read_text())
 
     return app
 
 
-app = create_app()
+setup()
+_settings = Settings.from_env()
+app = create_app(db_path=_settings.sqlite_path, settings=_settings, results_path="results/live_eval_results.json" if _settings.mode == "live" else "results/eval_results.json")

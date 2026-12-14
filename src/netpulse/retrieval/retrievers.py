@@ -33,7 +33,7 @@ class BM25Retriever:
         self.chunks, self.k1, self.b = chunks, k1, b
         self.docs = [Counter(tokenize(c.text)) for c in chunks]
         self.len = [sum(d.values()) for d in self.docs]
-        self.avg = sum(self.len) / len(self.len)
+        self.avg = (sum(self.len) / len(self.len) or 1.0) if self.len else 1.0
         df = Counter(t for d in self.docs for t in d)
         n = len(chunks)
         self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}

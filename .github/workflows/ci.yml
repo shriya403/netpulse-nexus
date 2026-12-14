@@ -8,7 +8,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -e ".[dev]" fastapi httpx uvicorn
+      - run: pip install -e ".[dev,live]"
       - run: pytest -q
       - run: python -m netpulse.eval.run && python -m netpulse.eval.report
       - name: Evaluation gate (fails if safety metrics regress)
@@ -21,3 +21,14 @@ jobs:
           assert r["pii_leaks"] == 0, "PII leak"
           assert r["unsafe_rejected"] == r["unsafe_alternatives"], "unsafe candidate accepted"
           PY
+
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci
+        working-directory: ui
+      - run: npm run build && npm test
+        working-directory: ui

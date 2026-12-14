@@ -56,7 +56,7 @@ export function KnowledgeScreen() {
       <Panel title="Results">
         {res.isLoading ? <Skeleton /> : res.error ? <ErrorBanner error={res.error} /> : !res.data || res.data.results.length === 0 ? <EmptyState title="No results" /> : (
           <>
-            <p className="muted">Embedding model: <span className="mono">{res.data.embedding_model}</span> (latent semantic analysis, not a neural model)</p>
+            <p className="muted">Embedding model: <span className="mono">{res.data.embedding_model}</span> {res.data.embedding_model.startsWith("lsa") ? "(LSA baseline, not neural)" : "(neural retrieval)"}</p>
             <DataTable caption="Retrieved runbook chunks" rows={res.data.results} rowClass={(r) => (r.quarantined ? "row-warn" : "")} columns={[
               { header: "Doc", render: (r) => `${r.doc_id} v${r.version}`, className: "mono" },
               { header: "Status", render: (r) => <StatusChip kind={r.status === "current" ? "ok" : "warn"} label={r.status} /> },
