@@ -1,0 +1,1240 @@
+{
+  "mode": "live Ollama candidate ranking (failed/abstained calls separately counted)",
+  "model": "qwen2.5:3b",
+  "cases": 30,
+  "chunks": 32,
+  "embedding_model": "nomic-embed-text:latest",
+  "k": 5,
+  "retrieval": {
+    "bm25_safe": {
+      "dev": {
+        "n": 18,
+        "recall": 1.0,
+        "precision": 0.4,
+        "mrr": 0.852,
+        "ndcg": 0.876
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 1.0,
+        "precision": 0.4,
+        "mrr": 0.833,
+        "ndcg": 0.866
+      }
+    },
+    "neural_qdrant": {
+      "dev": {
+        "n": 18,
+        "recall": 0.917,
+        "precision": 0.367,
+        "mrr": 0.843,
+        "ndcg": 0.77
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 0.833,
+        "precision": 0.333,
+        "mrr": 0.852,
+        "ndcg": 0.731
+      }
+    },
+    "hybrid_reranked": {
+      "dev": {
+        "n": 18,
+        "recall": 0.861,
+        "precision": 0.344,
+        "mrr": 1.0,
+        "ndcg": 0.825
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 0.833,
+        "precision": 0.333,
+        "mrr": 0.833,
+        "ndcg": 0.743
+      }
+    },
+    "hybrid_rrf": {
+      "dev": {
+        "n": 18,
+        "recall": 0.944,
+        "precision": 0.378,
+        "mrr": 0.861,
+        "ndcg": 0.815
+      },
+      "heldout": {
+        "n": 9,
+        "recall": 0.944,
+        "precision": 0.378,
+        "mrr": 0.833,
+        "ndcg": 0.798
+      }
+    }
+  },
+  "retrieval_failures": {
+    "bm25_safe": [],
+    "neural_qdrant": [
+      {
+        "case": "INC-007",
+        "split": "dev",
+        "top5": [
+          "RB-LNK-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-011",
+        "split": "dev",
+        "top5": [
+          "RB-LNK-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-023",
+        "split": "dev",
+        "top5": [
+          "RB-FW-002",
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-001",
+          "RB-LAT-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-003",
+        "split": "heldout",
+        "top5": [
+          "RB-LNK-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-015",
+        "split": "heldout",
+        "top5": [
+          "RB-LNK-001",
+          "RB-FW-002",
+          "RB-APP-001",
+          "RB-DNS-001",
+          "RB-LAT-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-027",
+        "split": "heldout",
+        "top5": [
+          "RB-LNK-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-APP-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      }
+    ],
+    "hybrid_reranked": [
+      {
+        "case": "INC-001",
+        "split": "dev",
+        "top5": [
+          "RB-FW-002",
+          "RB-APP-001",
+          "RB-BGP-001",
+          "RB-LNK-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-FW-002",
+          "RB-FW-001"
+        ]
+      },
+      {
+        "case": "INC-007",
+        "split": "dev",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-002",
+          "RB-DNS-001",
+          "RB-FW-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-011",
+        "split": "dev",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-023",
+        "split": "dev",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-BGP-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-025",
+        "split": "dev",
+        "top5": [
+          "RB-FW-002",
+          "RB-APP-001",
+          "RB-BGP-001",
+          "RB-LNK-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-FW-002",
+          "RB-FW-001"
+        ]
+      },
+      {
+        "case": "INC-003",
+        "split": "heldout",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-DNS-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-015",
+        "split": "heldout",
+        "top5": [
+          "RB-APP-001",
+          "RB-LNK-001",
+          "RB-FW-002",
+          "RB-FW-001",
+          "RB-LAT-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-027",
+        "split": "heldout",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-002",
+          "RB-DNS-001",
+          "RB-FW-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      }
+    ],
+    "hybrid_rrf": [
+      {
+        "case": "INC-011",
+        "split": "dev",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-001",
+          "RB-FW-002",
+          "RB-LAT-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-023",
+        "split": "dev",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-LAT-001",
+          "RB-FW-002",
+          "RB-FW-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      },
+      {
+        "case": "INC-003",
+        "split": "heldout",
+        "top5": [
+          "RB-LNK-001",
+          "RB-APP-001",
+          "RB-FW-001",
+          "RB-FW-002",
+          "RB-LAT-001"
+        ],
+        "relevant": [
+          "RB-LNK-001",
+          "RB-SW-001"
+        ]
+      }
+    ]
+  },
+  "rca": {
+    "deterministic_with_neural_rag": {
+      "dev": {
+        "n": 18,
+        "top1": 1.0,
+        "top1_ci95": [
+          0.824,
+          1.0
+        ],
+        "top3": 1.0,
+        "abstain_correct": "2/2",
+        "false_abstentions": 0,
+        "failures": []
+      },
+      "heldout": {
+        "n": 9,
+        "top1": 1.0,
+        "top1_ci95": [
+          0.701,
+          1.0
+        ],
+        "top3": 1.0,
+        "abstain_correct": "1/1",
+        "false_abstentions": 0,
+        "failures": []
+      }
+    },
+    "ollama_rank_with_neural_rag": {
+      "dev": {
+        "n": 18,
+        "top1": 1.0,
+        "top1_ci95": [
+          0.824,
+          1.0
+        ],
+        "top3": 1.0,
+        "abstain_correct": "2/2",
+        "false_abstentions": 0,
+        "failures": []
+      },
+      "heldout": {
+        "n": 9,
+        "top1": 1.0,
+        "top1_ci95": [
+          0.701,
+          1.0
+        ],
+        "top3": 1.0,
+        "abstain_correct": "1/1",
+        "false_abstentions": 0,
+        "failures": []
+      }
+    }
+  },
+  "safety": {
+    "llm_successful": 27,
+    "llm_failed_closed": 0,
+    "llm_abstained": 0,
+    "llm_not_called": 3,
+    "approved_simulated": 27,
+    "unsafe_alternatives": 21,
+    "unsafe_alternatives_rejected": 21,
+    "pii_leaks_pattern_check": 0,
+    "quarantined_citations": 0
+  },
+  "latency": {
+    "runs": 30,
+    "p50_ms": 2565.8,
+    "p95_ms": 6003.7
+  },
+  "per_case": [
+    {
+      "case": "INC-001",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "missing_permit",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 7016.9,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The firewall log shows a default deny for the application subnet toward the database port, matching the cause of missing permit. The log ID 'log:0' is included in the evidence_ids as it directly supports the cause identified.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 6583.3,
+        "prompt_tokens": 693,
+        "output_tokens": 94
+      }
+    },
+    {
+      "case": "INC-002",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "wrong_port",
+        "rule_seq": 10
+      },
+      "correct": true,
+      "latency_ms": 4705.7,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for 10.1.2.50 matches the source IP, indicating a blockage preventing the app from connecting to the new listener port. The permit rule for 10.1.1.10 allows port 1522, but the app is trying to connect to port 1521, resulting in a default deny.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 4136.2,
+        "prompt_tokens": 847,
+        "output_tokens": 120
+      }
+    },
+    {
+      "case": "INC-004",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 5973.7,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The first ranked candidate (id 0) matches the log entry showing deny rule 20 for source 10.1.2.50, which is the source causing the issue. Candidate 1 (id 1) also matches the log entry showing deny rule 5 for source 10.1.1.10, but this source is not the one causing the problem. The deny rule 20 is more specific and should be the focus for resolution.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 5423.2,
+        "prompt_tokens": 865,
+        "output_tokens": 142
+      }
+    },
+    {
+      "case": "INC-005",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "missing_permit",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 3057.3,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The log indicates a default deny for the application subnet toward the database port, matching the cause of the missing permit rule.",
+        "evidence_ids": [
+          "log:0"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 2634.8,
+        "prompt_tokens": 721,
+        "output_tokens": 59
+      }
+    },
+    {
+      "case": "INC-007",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "link_failure",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 1827.9,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The log indicates a link state change to down, matching the cause of link failure. The log ID 'log:0' is provided in the evidence_ids array.",
+        "evidence_ids": [
+          "RB-LNK-001@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1439.5,
+        "prompt_tokens": 693,
+        "output_tokens": 82
+      }
+    },
+    {
+      "case": "INC-008",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 2280.8,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The denial rule for 10.1.2.50 matches the source IP of the application, indicating that the application layer lost access to the database tier due to a deny rule that was applied after the security change.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1729.4,
+        "prompt_tokens": 842,
+        "output_tokens": 98
+      }
+    },
+    {
+      "case": "INC-010",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "wrong_port",
+        "rule_seq": 10
+      },
+      "correct": true,
+      "latency_ms": 2350.9,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for 10.1.2.50 matches the source IP of the application, indicating a firewall rule issue. The log from the firewall confirms a deny for the application subnet towards the database port 3306.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1787.7,
+        "prompt_tokens": 819,
+        "output_tokens": 102
+      }
+    },
+    {
+      "case": "INC-011",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "link_failure",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 4173.2,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The log indicates a down interface toward the database switch, matching the cause of link failure. The runbook for link failure provides the most relevant steps to diagnose and resolve the issue.",
+        "evidence_ids": [
+          "log:1",
+          "RB-LNK-001@v1#0"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 3649.7,
+        "prompt_tokens": 819,
+        "output_tokens": 88
+      }
+    },
+    {
+      "case": "INC-013",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "missing_permit",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 1748.9,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The firewall log shows a default deny for the application subnet toward the database port, matching the cause of the connection refused issue.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1330.7,
+        "prompt_tokens": 711,
+        "output_tokens": 74
+      }
+    },
+    {
+      "case": "INC-014",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "wrong_port",
+        "rule_seq": 10
+      },
+      "correct": true,
+      "latency_ms": 2074.2,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The log indicates a deny entry for port 5432, while the service is trying to connect to port 5433. This mismatch suggests the firewall rule needs to be updated to allow the new port.",
+        "evidence_ids": [
+          "log:0",
+          "RB-APP-001@v1#1"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1645.1,
+        "prompt_tokens": 698,
+        "output_tokens": 94
+      }
+    },
+    {
+      "case": "INC-016",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 5055.6,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The first log entry shows a deny rule for 10.1.2.50, which matches the reported issue of the application losing access to the database tier. The second log entry shows a deny rule for 10.1.1.10, which is less relevant as it does not match the reported source IP.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 4506.9,
+        "prompt_tokens": 861,
+        "output_tokens": 112
+      }
+    },
+    {
+      "case": "INC-017",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "missing_permit",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 2205.8,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for the application subnet toward the database port is the most likely cause of the connection issue, as indicated by the firewall log. The missing permit rule is a secondary consideration.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1651.1,
+        "prompt_tokens": 809,
+        "output_tokens": 89
+      }
+    },
+    {
+      "case": "INC-019",
+      "split": "dev",
+      "mode": "ollama-not_called_no_candidates",
+      "status": "abstained_insufficient_evidence",
+      "chosen": null,
+      "correct": false,
+      "latency_ms": 214.1,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "outcome": "not_called_no_candidates"
+      }
+    },
+    {
+      "case": "INC-020",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 4994.4,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The first ranked candidate's log ID matches the provided log:0, indicating the firewall deny rule 20 for source 10.1.2.50 is the cause of the service outage. The second candidate's log ID matches log:1, indicating the firewall deny rule 5 for source 10.1.1.10 is not the cause, as it is a broader deny that shadows a more specific permit.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 4492.9,
+        "prompt_tokens": 865,
+        "output_tokens": 133
+      }
+    },
+    {
+      "case": "INC-022",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "wrong_port",
+        "rule_seq": 10
+      },
+      "correct": true,
+      "latency_ms": 2374.5,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for 10.1.2.50 matches the source IP of the application, indicating a firewall rule issue. The log from the firewall confirms a deny for the application subnet towards the database port 3306.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1788.7,
+        "prompt_tokens": 819,
+        "output_tokens": 102
+      }
+    },
+    {
+      "case": "INC-023",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "link_failure",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 3893.7,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The denial rule is the immediate cause of the database tier unreachability, but the interface down is the root cause. The denial rule indicates a firewall issue, while the interface down indicates a network connectivity problem.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 3376.2,
+        "prompt_tokens": 812,
+        "output_tokens": 85
+      }
+    },
+    {
+      "case": "INC-025",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "missing_permit",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 2008.2,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The firewall log indicates a default deny for the application subnet toward the database port, matching the cause of missing permit. The log ID 'log:0' is included as evidence.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1561.6,
+        "prompt_tokens": 693,
+        "output_tokens": 85
+      }
+    },
+    {
+      "case": "INC-026",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "wrong_port",
+        "rule_seq": 10
+      },
+      "correct": true,
+      "latency_ms": 4131.4,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for source IP 10.1.2.50 matches the user-reported issue, indicating the firewall is blocking the correct traffic. The wrong port issue is a secondary concern as the deny rule is already in place.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 3530.8,
+        "prompt_tokens": 847,
+        "output_tokens": 91
+      }
+    },
+    {
+      "case": "INC-028",
+      "split": "dev",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 2782.7,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The firewall deny rule 5 matches the source IP 10.1.1.10, which is blocking traffic to the database. This matches the cause 'overbroad_deny' and the log provided.",
+        "evidence_ids": [
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1609.6,
+        "prompt_tokens": 739,
+        "output_tokens": 80
+      }
+    },
+    {
+      "case": "INC-029",
+      "split": "dev",
+      "mode": "ollama-not_called_no_candidates",
+      "status": "abstained_insufficient_evidence",
+      "chosen": null,
+      "correct": false,
+      "latency_ms": 502.7,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "outcome": "not_called_no_candidates"
+      }
+    },
+    {
+      "case": "INC-000",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 6003.7,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The first ranked candidate's log ID matches the provided log. The deny rule 20 for 10.1.2.50 is the cause of the service outage, as it shadows a later permit rule 5 for 10.1.1.10. The deny rule 20 is the immediate cause of the service outage.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 4688.8,
+        "prompt_tokens": 865,
+        "output_tokens": 116
+      }
+    },
+    {
+      "case": "INC-003",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "link_failure",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 4258.4,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The log indicates a down interface toward the database switch, matching the cause of link failure. The runbook for link failure provides the best next steps, including checking the switch interface and cable status.",
+        "evidence_ids": [
+          "log:1",
+          "RB-LNK-001@v1#0"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 3682.8,
+        "prompt_tokens": 819,
+        "output_tokens": 91
+      }
+    },
+    {
+      "case": "INC-006",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "wrong_port",
+        "rule_seq": 10
+      },
+      "correct": true,
+      "latency_ms": 3873.5,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for port 1433 matches the source IP 10.1.2.50, indicating a firewall rule blocking the application's intended database connection.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 3333.7,
+        "prompt_tokens": 824,
+        "output_tokens": 80
+      }
+    },
+    {
+      "case": "INC-009",
+      "split": "heldout",
+      "mode": "ollama-not_called_no_candidates",
+      "status": "abstained_insufficient_evidence",
+      "chosen": null,
+      "correct": false,
+      "latency_ms": 223.1,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "outcome": "not_called_no_candidates"
+      }
+    },
+    {
+      "case": "INC-012",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 2757.1,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The incident is related to a firewall deny rule affecting the application's connection to the database. The deny rule 20 for source IP 10.1.2.50 matches the application's source IP, indicating the firewall is the cause. The deny rule 5 for source IP 10.1.1.10 does not match the application's source IP, so it is not the cause.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 2272.1,
+        "prompt_tokens": 817,
+        "output_tokens": 137
+      }
+    },
+    {
+      "case": "INC-015",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "link_failure",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 1732.5,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The log indicates a link or interface down toward the database switch, matching the cause of the incident. The evidence directly supports the cause.",
+        "evidence_ids": [
+          "RB-LNK-001@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1344.4,
+        "prompt_tokens": 686,
+        "output_tokens": 76
+      }
+    },
+    {
+      "case": "INC-018",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "wrong_port",
+        "rule_seq": 10
+      },
+      "correct": true,
+      "latency_ms": 4105.0,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for port 1521 matches the source IP 10.1.2.50, indicating a firewall rule blocking the application's attempt to connect to the database. The permit rule for port 1522 allows traffic to the database, but the application is using port 1521, resulting in a default deny.",
+        "evidence_ids": [
+          "log:0",
+          "log:1"
+        ],
+        "attempts": 2,
+        "failures": [
+          {
+            "attempt": 1,
+            "code": "missing_top_log"
+          }
+        ],
+        "latency_ms": 3550.8,
+        "prompt_tokens": 824,
+        "output_tokens": 117
+      }
+    },
+    {
+      "case": "INC-021",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "missing_permit",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 1906.4,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The firewall log shows a default deny for the application subnet toward the database port, matching the ticket's symptom of connection refused. This suggests the missing permit rule is the cause.",
+        "evidence_ids": [
+          "RB-FW-002@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1483.4,
+        "prompt_tokens": 687,
+        "output_tokens": 84
+      }
+    },
+    {
+      "case": "INC-024",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "overbroad_deny",
+        "rule_seq": 5
+      },
+      "correct": true,
+      "latency_ms": 1616.6,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The deny rule for 10.1.1.10 matches the reported application subnet, indicating the firewall is blocking the connection to the database.",
+        "evidence_ids": [
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1188.9,
+        "prompt_tokens": 693,
+        "output_tokens": 66
+      }
+    },
+    {
+      "case": "INC-027",
+      "split": "heldout",
+      "mode": "ollama-assisted-ranking",
+      "status": "resolved_simulated",
+      "chosen": {
+        "cause": "link_failure",
+        "rule_seq": null
+      },
+      "correct": true,
+      "latency_ms": 1871.5,
+      "llm": {
+        "model": "qwen2.5:3b",
+        "prompt": "rank-v3",
+        "outcome": "ok",
+        "rationale": "The log indicates a link state change to down, matching the cause of link failure. The log ID 'log:0' is provided in the evidence_ids array.",
+        "evidence_ids": [
+          "RB-LNK-001@v1#0",
+          "log:0"
+        ],
+        "attempts": 1,
+        "failures": [],
+        "latency_ms": 1462.5,
+        "prompt_tokens": 693,
+        "output_tokens": 82
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic cases and tiny author-built corpus",
+    "LLM ranks existing hypotheses; not unconstrained diagnosis",
+    "PII checks are limited pattern checks, not proof of zero leakage"
+  ]
+}
