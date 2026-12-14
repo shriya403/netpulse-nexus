@@ -61,3 +61,13 @@
 48. How does idempotency work in the API? [`Idempotency-Key` + case unique; returns stored run]
 49. What is `X-Role` and why is it not authentication? [header trust; need SSO/JWT]
 50. What would you harden first for production, and what did you NOT verify? [auth, signing, real LLM eval, Postgres, Docker/CI not executed here]
+
+## Real-workflow additions
+51. Which ACL syntax does the importer support and why does it refuse the rest? [subset; wrong parse = wrong verdict; line numbers]
+52. How does the request checker choose where to insert the permit? [before the blocking deny; append for default deny; needs_review if no free seq]
+53. Why /32 host-to-host and one port? [least privilege]
+54. Why can a request that restores service still FAIL? [it opens a forbidden path]
+55. Why does a viewer's approval attempt return 403 but keep the request pending, while a stale record marks it refused? [permission vs integrity]
+56. How is the approval re-checked after a restart? [stored record + recomputed candidate hash]
+57. Why version-aware ingestion, and what does "superseded" do? [filtered from investigations]
+58. What would you need before pointing this at a real firewall change process? [see ROADMAP: parsers, auth, signing, Postgres, LLM eval, pilot]

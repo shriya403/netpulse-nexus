@@ -45,3 +45,20 @@ export interface EvalResults {
   latency: { runs: number; p50_ms: number; p95_ms: number };
 }
 export type Role = "viewer" | "approver";
+
+export interface SnapshotSummary { id: string; name: string; parent: string | null; version: number; devices: number }
+export interface SnapshotDevice { id: string; kind: string; ip: string | null }
+export interface SnapshotDetail { id: string; name: string; snapshot: { version: number; devices: SnapshotDevice[] }; policy_ok: boolean; violations: string[] }
+export interface ImportResult { id: string; name: string; rules_imported?: number; policy_ok: boolean; violations: string[] }
+export interface AccessResult {
+  decision: "already_permitted" | "pass" | "fail" | "needs_review";
+  before: { allowed: boolean; reason: string; path?: string[] | null };
+  change: { device: string; note: string; rule: { seq: number; action: string; src: string; dst: string; proto: string; port: number | null } } | null;
+  diff: string[]; violations: string[]; notes: string[]; candidate_hash: string | null;
+}
+export interface RequestRow {
+  id: string; snapshot_id: string; status: string; request: { src_device: string; dst_device: string; proto: string; port: number | null; reason: string };
+  result: AccessResult; approver?: string; new_snapshot_id?: string; reason?: string;
+}
+export interface DocRow { doc_id: string; version: number; status: string; title: string; tags: string[]; quarantined: boolean; flags: string[] }
+export interface UploadResult { doc_id: string; version: number; chunks: number; quarantined: boolean; flags: string[] }

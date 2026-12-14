@@ -12,3 +12,6 @@
 10. **Close (20 s).** "What I would do next: real LLM diagnoser with the same eval, Postgres/Qdrant, real auth, Batfish."
 
 Reliability: everything is offline and deterministic; no manual code changes needed.
+
+## Optional extra (60 s): real workflow
+Firewall requests tab -> Load example network -> request corp-pc -> app-01 tcp/8443 -> PASS with a /32 permit -> try approve as viewer (refused) -> approver approves -> new snapshot version. Then request corp-pc -> db-01 tcp/5432: FAIL (forbidden path). Paste a small Cisco-style ACL into the import box to show a real format going in.

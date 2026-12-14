@@ -1,3 +1,4 @@
+import { RequestsScreen } from "./screens/Requests";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppProvider, useApp } from "./state";
@@ -14,6 +15,7 @@ const SCREENS: [string, string, () => ReactNode][] = [
   ["inbox", "Operations inbox", () => <InboxScreen />],
   ["investigation", "Investigation", () => <InvestigationScreen />],
   ["twin", "Network twin", () => <TwinScreen />],
+  ["requests", "Firewall requests", () => <RequestsScreen />],
   ["change", "Change lab", () => <ChangeLabScreen />],
   ["decision", "Decision & approval", () => <DecisionScreen />],
   ["knowledge", "Knowledge", () => <KnowledgeScreen />],

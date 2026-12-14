@@ -10,12 +10,14 @@ import { AppProvider } from "../state";
 import { ChangeLabScreen } from "../screens/ChangeLab";
 import { InvestigationScreen } from "../screens/Investigation";
 import { KnowledgeScreen } from "../screens/Knowledge";
+import { RequestsScreen } from "../screens/Requests";
+import type { Role } from "../types";
 
 const base = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.NETPULSE_API;
 const live = base ? describe : describe.skip;
-const wrap = (ui: React.ReactNode, c: string | null) => {
+const wrap = (ui: React.ReactNode, c: string | null, role: Role = "viewer") => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><AppProvider go={() => {}} initialCase={c}>{ui}</AppProvider></QueryClientProvider>);
+  return render(<QueryClientProvider client={qc}><AppProvider go={() => {}} initialCase={c} initialRole={role}>{ui}</AppProvider></QueryClientProvider>);
 };
 
 const realFetch = globalThis.fetch;   // captured BEFORE stubbing, otherwise the stub would call itself
@@ -58,5 +60,48 @@ live("UI against the live backend", () => {
     await userEvent.type(screen.getByLabelText("Search query"), "emergency firewall unblock database");
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
     expect((await screen.findAllByText(/QUARANTINED/, {}, { timeout: 8000 })).length).toBeGreaterThan(0);
+  });
+  it("firewall request: check, viewer refused, approver approves, new snapshot allows it", async () => {
+    wrap(<RequestsScreen />, null);
+    await userEvent.click(screen.getByRole("button", { name: "Load example network" }));
+    await screen.findByText("snapshot satisfies policy", {}, { timeout: 8000 });
+    await waitFor(() => expect(screen.getByLabelText("Source device").querySelectorAll("option").length).toBeGreaterThan(2));
+    await userEvent.selectOptions(screen.getByLabelText("Source device"), "corp-pc");
+    await userEvent.selectOptions(screen.getByLabelText("Destination device"), "app-01");
+    await userEvent.type(screen.getByLabelText("Port"), "8443");
+    await userEvent.type(screen.getByLabelText("Reason"), "admin console");
+    await userEvent.click(screen.getByRole("button", { name: "Check request" }));
+    expect(await screen.findByText("PASS")).toBeInTheDocument();
+    expect(screen.getByText(/Least-privilege candidate/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Approve as viewer/ }));
+    expect(await screen.findByText(/only the approver|may not approve/i)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Acting role"), "approver");
+    await userEvent.click(screen.getByRole("button", { name: /Approve as approver/ }));
+    expect(await screen.findByText(/Approved by ui-approver/)).toBeInTheDocument();
+  });
+  it("firewall request that would open a forbidden path is shown as FAIL and cannot be approved", async () => {
+    wrap(<RequestsScreen />, null);
+    await userEvent.click(screen.getByRole("button", { name: "Load example network" }));
+    await waitFor(() => expect(screen.getByLabelText("Source device").querySelectorAll("option").length).toBeGreaterThan(2), { timeout: 8000 });
+    await userEvent.selectOptions(screen.getByLabelText("Source device"), "corp-pc");
+    await userEvent.selectOptions(screen.getByLabelText("Destination device"), "db-01");
+    await userEvent.type(screen.getByLabelText("Port"), "5432");
+    await userEvent.click(screen.getByRole("button", { name: "Check request" }));
+    expect(await screen.findByText("FAIL")).toBeInTheDocument();
+    expect(screen.getByText(/FORBIDDEN_ALLOWED/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Approve as viewer/ })).toBeDisabled();
+  });
+  it("runbook upload is refused for viewers and indexed for approvers", async () => {
+    const { unmount } = wrap(<KnowledgeScreen />, null, "viewer");
+    await userEvent.type(screen.getByLabelText("Document id"), "RB-UI-1");
+    await userEvent.type(screen.getByLabelText("Title"), "Opening port 8443");
+    await userEvent.click(screen.getByRole("button", { name: "Upload and index" }));
+    expect(await screen.findByText(/only the approver role may upload/)).toBeInTheDocument();
+    unmount();
+    wrap(<KnowledgeScreen />, null, "approver");
+    await userEvent.type(screen.getByLabelText("Document id"), "RB-UI-" + Date.now());
+    await userEvent.type(screen.getByLabelText("Title"), "Opening port 8443");
+    await userEvent.click(screen.getByRole("button", { name: "Upload and index" }));
+    expect(await screen.findByText(/indexed 1 chunk/)).toBeInTheDocument();
   });
 });

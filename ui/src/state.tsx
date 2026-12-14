@@ -9,10 +9,10 @@ interface AppState {
 }
 const Ctx = createContext<AppState | null>(null);
 
-export function AppProvider({ children, go, initialCase = null }: { children: ReactNode; go: (s: string) => void; initialCase?: string | null }) {
+export function AppProvider({ children, go, initialCase = null, initialRole = "viewer" }: { children: ReactNode; go: (s: string) => void; initialCase?: string | null; initialRole?: Role }) {
   const [caseId, setCaseIdRaw] = useState<string | null>(initialCase);
   const [inv, setInv] = useState<Investigation | null>(null);
-  const [role, setRole] = useState<Role>("viewer");       // least privilege by default
+  const [role, setRole] = useState<Role>(initialRole);       // least privilege by default
   const setCaseId = (id: string | null) => { setCaseIdRaw(id); setInv(null); };
   return <Ctx.Provider value={{ caseId, setCaseId, inv, setInv, role, setRole, go }}>{children}</Ctx.Provider>;
 }

@@ -18,6 +18,9 @@ See `docs/STATUS.md` for what is implemented, tested and not started.
     cd ui && npm install && npm run build     # output is served by the API at /
     npm test                                   # see ui/README.md for live contract tests
 
+## What it does
+Import an ACL, check a firewall-opening request, verify a least-privilege change against policy, approve it, and keep an audit trail. See `docs/ROADMAP.md` for what it cannot do yet.
+
 ## Docs
 `docs/STATUS.md`, `THREAT-MODEL.md`, `DEMO-SCRIPT.md`, `PITCH.md`, `CROSS-QUESTIONS.md`, `TRACEABILITY.md`, `results/REPORT.md`
 

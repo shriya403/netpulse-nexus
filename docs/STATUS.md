@@ -4,6 +4,9 @@
 |---|---|
 | Network twin: ACL first-match, reachability, policy, changes (ACL + link state), diff, SPOF/blast radius | Implemented, tested |
 | VerificationRecord: candidate-hash binding, tamper / stale / role / re-check, Mode B preventive check | Implemented, tested |
+| ACL importer (Cisco-style extended ACL subset; refuses unsupported lines with line numbers) | Implemented, tested |
+| Firewall-opening request check (least-privilege candidate, policy verification, forbidden-path rejection, hash-bound approval, new snapshot version) | Implemented, tested (API + UI + live contract tests) |
+| Runbook upload (role-controlled, versioned, injection-quarantined, persisted, searchable immediately) | Implemented, tested |
 | Seeded incident generator (30 cases, hidden ground truth, dev/held-out split, PII + incomplete-evidence cases) | Implemented, tested |
 | Runbook corpus (13 docs incl. superseded v1 and a POISONED doc), heading-aware chunking, metadata | Implemented, tested |
 | Retrieval: BM25, dense (LSA stand-in), RRF hybrid, version filter, topology filter, metrics | Implemented, measured |
