@@ -1,0 +1,95 @@
+/* NETPULSE NEXUS — Design System Tokens
+ * Concept: The Invisible Network (Midnight Obsidian & Daylight Architectural)
+ */
+
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #0B0912;
+  --bg-surface: #171322;
+  --bg-elevated: #201A30;
+  --bg-plum: #29233A;
+  --bg-inset: #0F0C18;
+
+  --border-hairline: rgba(242, 239, 249, 0.09);
+  --border-strong: rgba(242, 239, 249, 0.16);
+  --border-focus: rgba(152, 117, 245, 0.55);
+
+  --text-primary: #F2EFF9;
+  --text-secondary: #D4CEE3;
+  --text-muted: #AAA4B8;
+  --text-dim: #7C758E;
+
+  --accent-violet: #9875F5;
+  --accent-violet-soft: rgba(152, 117, 245, 0.14);
+  --accent-violet-border: rgba(152, 117, 245, 0.36);
+
+  --accent-mint: #76E6D2;
+  --accent-mint-soft: rgba(118, 230, 210, 0.12);
+  --accent-mint-border: rgba(118, 230, 210, 0.36);
+
+  --status-warn: #E5A93B;
+  --status-warn-soft: rgba(229, 169, 59, 0.12);
+  --status-warn-border: rgba(229, 169, 59, 0.35);
+
+  --status-bad: #E86B78;
+  --status-bad-soft: rgba(232, 107, 120, 0.13);
+  --status-bad-border: rgba(232, 107, 120, 0.36);
+
+  --shadow-elevated: 0 20px 50px rgba(4, 3, 10, 0.55);
+  --shadow-glow-violet: 0 0 36px rgba(152, 117, 245, 0.16);
+  --grid-dot: rgba(152, 117, 245, 0.18);
+  --glass-top: rgba(11, 9, 18, 0.82);
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #F7F6FB;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F1EEF9;
+  --bg-plum: #E6E0F5;
+  --bg-inset: #F4F2FA;
+
+  --border-hairline: rgba(20, 16, 33, 0.10);
+  --border-strong: rgba(20, 16, 33, 0.18);
+  --border-focus: rgba(109, 72, 214, 0.50);
+
+  --text-primary: #141021;
+  --text-secondary: #2F2942;
+  --text-muted: #5B5470;
+  --text-dim: #7C7591;
+
+  --accent-violet: #6D48D6;
+  --accent-violet-soft: rgba(109, 72, 214, 0.10);
+  --accent-violet-border: rgba(109, 72, 214, 0.32);
+
+  --accent-mint: #0C8572;
+  --accent-mint-soft: rgba(12, 133, 114, 0.10);
+  --accent-mint-border: rgba(12, 133, 114, 0.32);
+
+  --status-warn: #A86A08;
+  --status-warn-soft: rgba(168, 106, 8, 0.10);
+  --status-warn-border: rgba(168, 106, 8, 0.30);
+
+  --status-bad: #C43B4B;
+  --status-bad-soft: rgba(196, 59, 75, 0.10);
+  --status-bad-border: rgba(196, 59, 75, 0.32);
+
+  --shadow-elevated: 0 18px 40px rgba(20, 16, 33, 0.10);
+  --shadow-glow-violet: 0 0 28px rgba(109, 72, 214, 0.10);
+  --grid-dot: rgba(109, 72, 214, 0.16);
+  --glass-top: rgba(247, 246, 251, 0.88);
+
+  color-scheme: light;
+}
