@@ -1,0 +1,12 @@
+.git
+.venv
+**/node_modules
+**/__pycache__
+.pytest_cache
+**/*.egg-info
+.env
+.env.*
+*.local.json
+**/*.db
+**/*.bak
+src/netpulse/api/static/ui/assets

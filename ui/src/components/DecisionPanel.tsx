@@ -140,6 +140,11 @@ export function DecisionPanel({ inv, role, onRole, onDecide, busy, error }: Prop
             <strong>Model:</strong> <span className="mono">{r.llm.model}</span> · {r.llm.outcome} · {r.llm.latency_ms ?? "–"} ms
           </div>
           {r.llm.rationale && <p className="small" style={{ margin: "6px 0 0" }}>{r.llm.rationale}</p>}
+          {r.llm.verified_selection_differs && (
+            <p className="muted small" role="status">
+              Policy verification selected a different candidate than the model's first choice. The model rationale is not the approval basis.
+            </p>
+          )}
           {r.llm.evidence_ids?.length ? (
             <p className="muted small mono" style={{ margin: "6px 0 0" }}>
               Model-selected evidence IDs: {r.llm.evidence_ids.join(", ")}

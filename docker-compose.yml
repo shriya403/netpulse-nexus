@@ -27,16 +27,18 @@ services:
       retries: 20
   api:
     build: .
-    ports: ['127.0.0.1:8000:8000']
+    ports:
+      - "127.0.0.1:${NETPULSE_API_PORT:-8000}:8000"
     environment:
       NETPULSE_MODE: live
-      NETPULSE_OLLAMA_URL: http://host.docker.internal:11434
+      NETPULSE_OLLAMA_URL: ${NETPULSE_DOCKER_OLLAMA_URL:-http://host.docker.internal:11434}
       NETPULSE_QDRANT_URL: http://qdrant:6333
       NETPULSE_DATABASE_URL: ${NETPULSE_COMPOSE_DATABASE_URL:?set URL with percent-encoded password and host postgres:5432}
       NETPULSE_REDIS_URL: redis://redis:6379/0
       NETPULSE_AUTH_FILE: /run/netpulse/accounts.json
+      NETPULSE_SHARED_DEMO: ${NETPULSE_SHARED_DEMO:-false}
     volumes:
-      - ./accounts.local.json:/run/netpulse/accounts.json:ro
+      - ${NETPULSE_ACCOUNTS_FILE:-./accounts.local.json}:/run/netpulse/accounts.json:ro
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}

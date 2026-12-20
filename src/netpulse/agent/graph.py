@@ -19,10 +19,10 @@ from netpulse.retrieval.metrics import dedupe_docs
 from netpulse.security.injection import flag_documents, scan
 from netpulse.security.pii import redact
 from netpulse.security.tools import ToolRejected, ToolRunner
-from netpulse.twin.change import Change
-from netpulse.twin.models import AclRule
+from netpulse.twin.change import Change, apply_change
+from netpulse.twin.models import AclRule, Policy
 from netpulse.twin.policy import verify
-from netpulse.twin.verification import VerificationError, approve
+from netpulse.twin.verification import VerificationError, VerificationRecord, approve, snapshot_hash
 
 from .diagnose import hypotheses_from_logs
 from netpulse.telemetry import span
@@ -57,6 +57,69 @@ class State(TypedDict, total=False):
     approval: dict
     llm: dict
     report: dict
+
+
+def approval_result(record, candidate, policy, runner, decision):
+    """Shared, deterministic approval gate for graph and durable API completion."""
+    if not decision.get("approve"):
+        return {"status": "rejected_by_human", "approval": {"status": "rejected"}}
+    try:
+        rec = approve(record, candidate, policy, decision["approver"], decision["role"])
+        final = runner.call("apply", "apply_simulated_change", {"record": rec, "candidate": candidate})
+    except (VerificationError, ToolRejected) as e:
+        return {"status": "approval_refused", "approval": {"status": "refused", "reason": str(e)}}
+    return {"status": "resolved_simulated",
+            "approval": {"status": "approved", "approver": decision["approver"],
+                         "post_change_policy_ok": verify(final, policy).ok}}
+
+
+def pending_envelope(state, ctx, llm):
+    """Serialize only the verified simulation and report, never runtime/model objects."""
+    ch, case = ctx["chosen"], ctx["case"]
+    return {"record": ch.record.model_dump(mode="json"),
+            "policy": case.policy.model_dump(mode="json"),
+            "report": {
+                "incident_id": case.incident.incident_id, "mode": diagnosis_mode(state, llm),
+                "llm": state.get("llm", {}),
+                "root_cause": {"cause": ch.cause, "rule_seq": ch.rule_seq, "detail": ch.detail},
+                "evidence": [redact(h["evidence"]) for h in state.get("hypotheses", [])[:3]],
+                "citations": state.get("citations", []),
+                "quarantined_documents": state.get("quarantined", []),
+                "proposed_change": ch.change.model_dump(mode="json"),
+                "diff": list(ch.record.diff),
+                "policy_violations_in_candidate": ch.record.report.violations,
+                "rejected_alternatives": state.get("rejected_alternatives", []),
+                "uncertainty": "model assumptions apply",
+                "limitations": limitations(llm),
+                "audit": list(ctx["runner"].audit),
+            }}
+
+
+def complete_pending(case, envelope, awaiting, decision):
+    """Finish a persisted interrupt without replaying retrieval or calling the LLM.
+
+    The seeded base and policy must still match the simulation that was reviewed.
+    The stored record's core hash and candidate are then checked by approval_result.
+    """
+    record = VerificationRecord.model_validate(envelope["record"])
+    if (record.incident_id != case.incident.incident_id
+            or record.base_hash != snapshot_hash(case.snapshot)
+            or Policy.model_validate(envelope["policy"]) != case.policy
+            or record.record_id != awaiting["record_id"]
+            or record.candidate_hash != awaiting["candidate_hash"]
+            or list(record.diff) != awaiting["diff"]
+            or record.approval.status != "pending"
+            or record.decision != "pass"):
+        raise VerificationError("stored verification does not match the reviewed simulation")
+    candidate = apply_change(case.snapshot, record.change)
+    runner = ToolRunner(case.snapshot, case.policy, case.incident.incident_id)
+    report = envelope["report"]
+    if report["incident_id"] != record.incident_id or report["proposed_change"] != record.change.model_dump(mode="json"):
+        raise VerificationError("stored report does not match the verified change")
+    result = approval_result(record, candidate, case.policy, runner, decision)
+    runner.audit.extend({"node": n, "event": "enter", "t": round(time.time(), 3)}
+                        for n in ("approval", "report"))
+    return {**report, **result, "audit": report["audit"] + runner.audit}, runner.audit
 
 
 def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology_filter: bool = True, llm=None):
@@ -120,6 +183,7 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
                 continue
             h.record, h.candidate = rec, cand
         ranked = list(hyps)  # order established by diagnosis; verification can promote passing candidates
+        model_first = ranked[0]
         if use_verification:
             ranked = sorted(ranked, key=lambda h: 0 if (h.record is not None and h.record.decision == "pass") else 1)
         hyps[:] = ranked
@@ -137,7 +201,13 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
             except ToolRejected:
                 pass
         ctx["chosen"] = chosen
+        meta = dict(state.get("llm", {}))
+        if meta.get("outcome") == "ok":
+            meta["model_top_hypothesis"] = {"cause": model_first.cause, "rule_seq": model_first.rule_seq}
+            meta["verified_selection_differs"] = chosen is not None and chosen is not model_first
+            meta["rationale_verified"] = False
         return {"steps": tick(state, "verify"), "rejected_alternatives": alts,
+                "llm": meta,
                 "hypotheses": [{"cause": h.cause, "rule_seq": h.rule_seq, "evidence": h.evidence,
                                 "verified": None if h.record is None else h.record.decision} for h in hyps],
                 "chosen": None if chosen is None else {"cause": chosen.cause, "rule_seq": chosen.rule_seq}}
@@ -159,16 +229,8 @@ def build_graph(ctx: dict[str, Any], use_verification: bool = True, use_topology
     def approval(state: State):
         ch = ctx["chosen"]
         decision = interrupt({"record_id": ch.record.record_id, "diff": list(ch.record.diff), "decision": ch.record.decision})
-        if not decision.get("approve"):
-            return {"steps": tick(state, "approval"), "status": "rejected_by_human", "approval": {"status": "rejected"}}
-        try:
-            rec = approve(ch.record, ch.candidate, case.policy, decision["approver"], decision["role"])
-            final = runner.call("apply", "apply_simulated_change", {"record": rec, "candidate": ch.candidate})
-        except (VerificationError, ToolRejected) as e:
-            return {"steps": tick(state, "approval"), "status": "approval_refused", "approval": {"status": "refused", "reason": str(e)}}
-        ctx["final_ok"] = verify(final, case.policy).ok
-        return {"steps": tick(state, "approval"), "status": "resolved_simulated",
-                "approval": {"status": "approved", "approver": decision["approver"], "post_change_policy_ok": ctx["final_ok"]}}
+        result = approval_result(ch.record, ch.candidate, case.policy, runner, decision)
+        return {"steps": tick(state, "approval"), **result}
 
     def report(state: State):
         status = state.get("status")

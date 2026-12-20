@@ -12,9 +12,6 @@ from pydantic import BaseModel
 from .acl import evaluate
 from .models import Flow, Snapshot
 
-MAX_PATH_LEN = 10   # bounds path enumeration on larger graphs
-
-
 class BlockEvidence(BaseModel):
     firewall: str
     rule_seq: int | None
@@ -50,18 +47,21 @@ def check_flow(snap: Snapshot, flow: Flow, failed_devices=(), failed_links=()) -
     if src.id not in g or dst.id not in g or not nx.has_path(g, src.id, dst.id):
         return Verdict(flow=flow.name, allowed=False, reason="no physical path")
 
-    blockers: list[BlockEvidence] = []
-    for path in nx.all_simple_paths(g, src.id, dst.id, cutoff=MAX_PATH_LEN):
-        denied = None
-        for node in path[1:-1]:
-            dev = snap.device(node)
-            if dev.kind != "firewall":
-                continue
-            dec = evaluate(dev.acl, src.ip, dst.ip, flow.proto, flow.port)
-            if not dec.permitted:
-                denied = BlockEvidence(firewall=dev.id, rule_seq=dec.rule_seq, reason=dec.reason)
-                break
-        if denied is None:
-            return Verdict(flow=flow.name, allowed=True, path=path, reason="permitted on path")
-        blockers.append(denied)
-    return Verdict(flow=flow.name, allowed=False, reason="denied by firewall policy", blocked_by=blockers)
+    # Within this stateless model each firewall's verdict depends only on the
+    # flow, not its path. Remove denying intermediate firewalls, then BFS.
+    # Unlike bounded simple-path enumeration, this cannot miss a long allowed
+    # forbidden flow or explode on a densely connected cyclic topology.
+    physical_path = nx.shortest_path(g, src.id, dst.id)
+    denied = {}
+    for dev in snap.devices:
+        if dev.id not in g or dev.id in (src.id, dst.id) or dev.kind != "firewall":
+            continue
+        dec = evaluate(dev.acl, src.ip, dst.ip, flow.proto, flow.port)
+        if not dec.permitted:
+            denied[dev.id] = BlockEvidence(firewall=dev.id, rule_seq=dec.rule_seq, reason=dec.reason)
+    g.remove_nodes_from(denied)
+    if nx.has_path(g, src.id, dst.id):
+        return Verdict(flow=flow.name, allowed=True, path=nx.shortest_path(g, src.id, dst.id), reason="permitted on path")
+    # A shortest physical path is explanatory evidence, not every blocked path.
+    return Verdict(flow=flow.name, allowed=False, reason="denied by firewall policy",
+                   blocked_by=[denied[node] for node in physical_path if node in denied])

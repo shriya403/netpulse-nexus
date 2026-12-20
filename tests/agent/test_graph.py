@@ -60,3 +60,19 @@ def test_pii_not_in_report(retr):
 def test_link_failure_candidate_verified(retr):
     out, _, _ = investigate(generate_case(3), retr, approver=OK)
     assert out["report"]["root_cause"]["cause"] == "link_failure" and out["report"]["status"] == "resolved_simulated"
+
+
+def test_report_distinguishes_model_preference_from_verified_selection(retr):
+    from types import SimpleNamespace
+
+    class WrongFirst:
+        model = "test-only"
+        def rank(self, ticket, candidates, citations):
+            ranking = sorted(range(len(candidates)), key=lambda i: candidates[i].rule_seq != 20)
+            return SimpleNamespace(abstain=False, ranking=ranking), {"model": self.model, "outcome": "ok", "rationale": "Rule 20"}
+
+    out, _, _ = investigate(generate_case(0), retr, approver=OK, llm=WrongFirst())
+    assert out["chosen"]["rule_seq"] == 5
+    assert out["llm"]["model_top_hypothesis"]["rule_seq"] == 20
+    assert out["llm"]["verified_selection_differs"] is True
+    assert out["llm"]["rationale_verified"] is False
