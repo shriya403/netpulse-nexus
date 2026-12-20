@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from netpulse.agent.graph import investigate, resume, diagnosis_mode, limitations
+from netpulse.agent.graph import investigate, diagnosis_mode, limitations, pending_envelope, complete_pending
 from netpulse.live import Settings
 from netpulse.llm.ollama import Ollama, ServiceError
 from netpulse.retrieval.live_index import LiveIndex
@@ -28,7 +28,7 @@ from netpulse.twin.access import AccessRequest, check_request
 from netpulse.twin.change import Change, ChangeError, apply_change
 from netpulse.twin.importer import UnsupportedACLLine, parse_acl
 from netpulse.twin.models import Policy, Snapshot
-from netpulse.twin.verification import NotPermittedError, VerificationError, VerificationRecord, approve
+from netpulse.twin.verification import NotPermittedError, VerificationError, VerificationRecord, approve, snapshot_hash
 from netpulse.twin.reach import check_flow
 from netpulse.twin.verification import create_record
 
@@ -84,7 +84,8 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
     app = FastAPI(title="NETPULSE NEXUS", version="0.1.0",
                   description="Synthetic data only. Recommendation-only; changes apply to a simulation.")
     settings = settings or Settings()
-    store, live = Store(db_path, settings.database_url), {}
+    settings.validate()
+    store = Store(db_path, settings.database_url)
     cache = None
     if settings.redis_url:
         import redis
@@ -117,6 +118,17 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
     @app.middleware("http")
     async def request_id(request: Request, call_next):
         request.state.request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        if settings.shared_demo and request.method in ("POST","PUT","PATCH","DELETE"):
+            if request.headers.get("Sec-Fetch-Site") == "cross-site":
+                return problem(403, "Forbidden", "cross-site mutation refused", request)
+            try:
+                length = int(request.headers.get("Content-Length", "-1"))
+            except ValueError:
+                length = -1
+            if length < 0:
+                return problem(411, "Length required", "a bounded JSON body is required", request)
+            if length > 1_048_576:
+                return problem(413, "Request too large", "JSON body exceeds 1 MiB", request)
         if accounts is not None and request.url.path != "/api/v1/health":
             from starlette.concurrency import run_in_threadpool
             who = await run_in_threadpool(accounts.authenticate, request.headers.get("Authorization", ""))
@@ -130,6 +142,11 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
         with span("http."+request.method):
             resp = await call_next(request)
         resp.headers["X-Request-ID"] = request.state.request_id
+        if settings.shared_demo:
+            resp.headers["Cache-Control"] = "no-store"
+            resp.headers["X-Content-Type-Options"] = "nosniff"
+            resp.headers["X-Frame-Options"] = "DENY"
+            resp.headers["Referrer-Policy"] = "no-referrer"
         return resp
 
     @app.exception_handler(HTTPException)
@@ -244,13 +261,10 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
             "rejected_alternatives": out.get("rejected_alternatives", []),
             "awaiting": {"diff": list(ctx["chosen"].record.diff), "record_id": ctx["chosen"].record.record_id,
                          "candidate_hash": ctx["chosen"].record.candidate_hash, "decision": ctx["chosen"].record.decision}}
-        if interrupted:
-            live[inv_id] = ctx
-        store.save(inv_id, c.case_id, key, out["status"], report)
-        for ev in ctx["runner"].audit:
-            store.add_audit(inv_id, ev)
-        store.add_audit(inv_id, {"event": "investigation_created", "request_id": request.state.request_id})
-        return store.get(inv_id)
+        envelope = pending_envelope(out, ctx, llm) if interrupted else None
+        events = list(ctx["runner"].audit) + [{"event": "investigation_created", "request_id": request.state.request_id}]
+        stored_id = store.create_investigation(inv_id, c.case_id, key, out["status"], report, envelope, events)
+        return store.get(stored_id)
 
     @app.get("/api/v1/investigations/{inv_id}")
     def get_inv(inv_id: str):
@@ -277,14 +291,24 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
         row = store.get(inv_id)
         if row is None:
             raise HTTPException(404, "investigation not found")
-        ctx = live.get(inv_id)
-        if ctx is None:
-            raise HTTPException(409, "not awaiting approval (finished, or process restarted; re-run the investigation)")
-        out = resume(ctx, {"approve": body.approve, "approver": body.approver, "role": x_role})
-        del live[inv_id]
-        store.save(inv_id, row["case_id"], None, out["status"], out["report"])
-        store.add_audit(inv_id, {"event": "approval_decision", "approve": body.approve, "approver": body.approver,
-                                 "role": x_role, "outcome": out["status"], "request_id": request.state.request_id})
+        if row["status"] != "awaiting_approval":
+            raise HTTPException(409, "not awaiting approval")
+        envelope = store.pending_approval(inv_id)
+        if envelope is None:
+            raise HTTPException(409, "no durable verification record; re-run this legacy investigation")
+        # In fixture mode the role selector intentionally demonstrates a refused
+        # approval. Authenticated live users are authorized before this point.
+        if not body.approve and x_role != "approver":
+            raise HTTPException(403, "only approver may decide")
+        try:
+            report, events = complete_pending(_case(row["case_id"]), envelope, row["report"]["awaiting"],
+                                               {"approve": body.approve, "approver": body.approver, "role": x_role})
+        except (VerificationError, ChangeError, KeyError, ValueError, TypeError):
+            raise HTTPException(409, "stored verification invalid or stale; re-run investigation") from None
+        events.append({"event": "approval_decision", "approve": body.approve, "approver": body.approver,
+                       "role": x_role, "outcome": report["status"], "request_id": request.state.request_id})
+        if not store.finish_investigation(inv_id, report["status"], report, events):
+            raise HTTPException(409, "investigation already decided")
         return store.get(inv_id)
 
     @app.post("/api/v1/changes/validate")
@@ -422,26 +446,40 @@ def create_app(db_path: str = ":memory:", n_cases: int = 30, results_path: str =
         row, snap, pol = _snap(r["snapshot_id"])
         result = r["result"]
         audit = {"request_id": request.state.request_id, "approver": body.approver, "role": x_role}
+        if x_role != "approver":
+            reason = f"role '{x_role}' may not approve"
+            store.add_audit(rid, {"event": "approval_refused", "reason": reason, **audit})
+            raise HTTPException(403, reason)
         if not body.approve:
-            store.update_request(rid, "rejected", {"decided_by": body.approver})
-            store.add_audit(rid, {"event": "request_rejected", **audit})
+            if not store.decide_request(rid, "rejected", {"decided_by": body.approver}, {"event": "request_rejected", **audit}):
+                raise HTTPException(409, "request already decided")
             return store.get_request(rid)
         try:
             record = VerificationRecord.model_validate(result["record"])
             change = Change.model_validate(result["change"])
+            if record.base_hash != snapshot_hash(snap) or change != record.change:
+                raise VerificationError("the stored request no longer matches its verified base/change")
             candidate = apply_change(snap, change)
             approve(record, candidate, pol, body.approver, x_role)
+            # Recompute the request using the current stored snapshot and policy;
+            # policy PASS alone does not prove that this requested flow is restored.
+            checked = check_request(snap, pol, AccessRequest.model_validate(r["request"]))
+            if checked.decision != "pass" or checked.candidate_hash != record.candidate_hash:
+                raise VerificationError("requested flow no longer matches a verified candidate")
         except NotPermittedError as e:
             store.add_audit(rid, {"event": "approval_refused", "reason": str(e), **audit})
             raise HTTPException(403, str(e))                       # stays pending; a real approver can still decide
-        except VerificationError as e:
-            store.update_request(rid, "refused", {"reason": str(e)})
-            store.add_audit(rid, {"event": "approval_refused", "reason": str(e), **audit})
-            raise HTTPException(409, str(e))
+        except (VerificationError, ChangeError, KeyError, ValueError, TypeError) as e:
+            reason = str(e) if isinstance(e, VerificationError) else "invalid stored request"
+            if not store.decide_request(rid, "refused", {"reason": reason},
+                                        {"event": "approval_refused", "reason": reason, **audit}):
+                raise HTTPException(409, "request already decided")
+            raise HTTPException(409, reason)
         new_id = "snap-" + uuid.uuid4().hex[:8]
-        store.put_snapshot(new_id, f"{row['name']} + {rid}", candidate.model_dump(mode="json"), pol.model_dump(mode="json"), parent=row["id"])
-        store.update_request(rid, "approved", {"approver": body.approver, "new_snapshot_id": new_id})
-        store.add_audit(rid, {"event": "request_approved", "new_snapshot_id": new_id, **audit})
+        if not store.decide_request(rid, "approved", {"approver": body.approver, "new_snapshot_id": new_id},
+                                    {"event": "request_approved", "new_snapshot_id": new_id, **audit},
+                                    (new_id, f"{row['name']} + {rid}", row["id"], candidate.model_dump(mode="json"), pol.model_dump(mode="json"))):
+            raise HTTPException(409, "request already decided")
         return store.get_request(rid)
 
     # ------------------------------------------------------------------ runbook ingestion

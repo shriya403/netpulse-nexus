@@ -69,10 +69,11 @@ def check_request(snap: Snapshot, policy: Policy, req: AccessRequest) -> Request
     if dec.rule_seq is None:                                   # default deny: any seq works, append
         seq = (max(used) + 10) if used else 10
     else:                                                      # explicit deny: must come BEFORE it
-        free = [s for s in range(dec.rule_seq - 1, 0, -1) if s not in used]
-        if not free:
+        seq = dec.rule_seq - 1
+        while seq > 0 and seq in used:
+            seq -= 1
+        if seq <= 0:
             return RequestResult(decision="needs_review", before=before, notes=[f"No free sequence number before blocking rule {dec.rule_seq} on {fw.id}."])
-        seq = free[0]
     rule = AclRule(seq=seq, action="permit", src=f"{src.ip}/32", dst=f"{dst.ip}/32", proto=req.proto, port=req.port,
                    comment=("request: " + req.reason)[:80])
     change = Change(op="add_rule", device=fw.id, rule=rule, note=f"permit {src.id}->{dst.id} {req.proto}/{req.port}")

@@ -21,7 +21,7 @@ export interface Report {
   citations?: Citation[]; quarantined_documents?: Quarantined[]; rejected_alternatives?: Alternative[];
   awaiting?: Awaiting; root_cause?: { cause: string; rule_seq: number | null; detail: string } | null;
   diff?: string[]; approval?: Approval; uncertainty?: string; limitations?: string[]; mode?: string;
-  llm?: {model?: string; outcome?: string; rationale?: string; evidence_ids?: string[]; latency_ms?: number; prompt_tokens?: number; output_tokens?: number};
+  llm?: {model?: string; outcome?: string; rationale?: string; evidence_ids?: string[]; latency_ms?: number; prompt_tokens?: number; output_tokens?: number; model_top_hypothesis?: {cause: string; rule_seq: number | null}; verified_selection_differs?: boolean; rationale_verified?: boolean};
   policy_violations_in_candidate?: string[]; evidence?: string[];
 }
 export interface Investigation { id: string; case_id: string; status: string; report: Report }

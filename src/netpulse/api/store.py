@@ -1,8 +1,7 @@
 """SQLite / PostgreSQL persistence, with a shared schema.
 
-Tables: investigations (one row per run, idempotency key unique) and audit_events (append-only by
-convention: the API exposes no update/delete). Pending approvals are held in memory by the API
-process; after a restart a stored 'awaiting_approval' run cannot be resumed and must be re-run.
+Investigations, pending verification envelopes, snapshots and audit events are persisted.
+Conditional writes and their audit events are committed in the same transaction.
 """
 from __future__ import annotations
 
@@ -25,6 +24,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS investigations(
           id TEXT PRIMARY KEY, case_id TEXT NOT NULL, idem_key TEXT UNIQUE, status TEXT NOT NULL,
           report TEXT NOT NULL, created REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS pending_approvals(
+          inv_id TEXT PRIMARY KEY, envelope TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS snapshots(
           id TEXT PRIMARY KEY, name TEXT NOT NULL, parent TEXT, snapshot TEXT NOT NULL, policy TEXT NOT NULL, created REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS requests(
@@ -58,6 +59,39 @@ class Store:
             self._execute("INSERT INTO investigations VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status, report=excluded.report",
                             (inv_id, case_id, key, status, json.dumps(report, default=str), time.time()))
 
+    def create_investigation(self, inv_id, case_id, key, status, report, envelope, events):
+        """Create the report, optional pending envelope and audit as one transaction.
+        A concurrent retry with the same key returns the original investigation ID.
+        """
+        with self.lock, self._transaction():
+            cur = self._execute(
+                "INSERT INTO investigations VALUES(?,?,?,?,?,?) ON CONFLICT(idem_key) DO NOTHING",
+                (inv_id, case_id, key, status, json.dumps(report), time.time()))
+            if cur.rowcount == 0:
+                return self._execute("SELECT id FROM investigations WHERE idem_key=?", (key,)).fetchone()[0]
+            if envelope is not None:
+                self._execute("INSERT INTO pending_approvals VALUES(?,?)", (inv_id, json.dumps(envelope)))
+            for event in events:
+                self._insert_audit(inv_id, event)
+            return inv_id
+
+    def pending_approval(self, inv_id):
+        with self.lock:
+            row = self._execute("SELECT envelope FROM pending_approvals WHERE inv_id=?", (inv_id,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def finish_investigation(self, inv_id, status, report, events):
+        with self.lock, self._transaction():
+            cur = self._execute(
+                "UPDATE investigations SET status=?, report=? WHERE id=? AND status='awaiting_approval'",
+                (status, json.dumps(report), inv_id))
+            if cur.rowcount != 1:
+                return False
+            self._execute("DELETE FROM pending_approvals WHERE inv_id=?", (inv_id,))
+            for event in events:
+                self._insert_audit(inv_id, event)
+            return True
+
     def get(self, inv_id):
         with self.lock:
             r = self._execute("SELECT id,case_id,status,report FROM investigations WHERE id=?", (inv_id,)).fetchone()
@@ -65,7 +99,10 @@ class Store:
 
     def add_audit(self, inv_id, event: dict):
         with self.lock, self._transaction():
-            self._execute("INSERT INTO audit_events(inv_id,ts,event) VALUES(?,?,?)", (inv_id, time.time(), json.dumps(event, default=str)))
+            self._insert_audit(inv_id, event)
+
+    def _insert_audit(self, inv_id, event):
+        self._execute("INSERT INTO audit_events(inv_id,ts,event) VALUES(?,?,?)", (inv_id, time.time(), json.dumps(event, default=str)))
 
     def audit(self, inv_id):
         with self.lock:
@@ -102,6 +139,23 @@ class Store:
     def update_request(self, rid, status, extra: dict):
         with self.lock, self._transaction():
             self._execute("UPDATE requests SET status=?, extra=? WHERE id=?", (status, json.dumps(extra), rid))
+
+    def decide_request(self, rid, status, extra, event, snapshot=None):
+        """Only one pending request can be decided, even across Store instances.
+        Snapshot creation, decision and audit roll back together on failure.
+        """
+        with self.lock, self._transaction():
+            cur = self._execute(
+                "UPDATE requests SET status=?, extra=? WHERE id=? AND status='pending'",
+                (status, json.dumps(extra), rid))
+            if cur.rowcount != 1:
+                return False
+            if snapshot is not None:
+                sid, name, parent, snap, policy = snapshot
+                self._execute("INSERT INTO snapshots VALUES(?,?,?,?,?,?)",
+                              (sid, name, parent, json.dumps(snap), json.dumps(policy), time.time()))
+            self._insert_audit(rid, event)
+            return True
 
     def list_requests(self):
         with self.lock:
